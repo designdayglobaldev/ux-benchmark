@@ -195,7 +195,12 @@ async function main() {
     return;
   }
 
-  const parsed = JSON.parse(flowsText);
+  let parsed: any;
+  try {
+    parsed = JSON.parse(flowsText);
+  } catch {
+    throw new Error(`Mobbin returned non-JSON response: ${flowsText}`);
+  }
   const flows: any[] = parsed.flows || [];
   if (flows.length === 0) {
     console.log(`No flows found on Mobbin for "${appName}".`);
