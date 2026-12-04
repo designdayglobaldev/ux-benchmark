@@ -1,0 +1,63 @@
+name: Import Mobbin App & All Flows
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_name:
+        description: 'App name on Mobbin (e.g. Linear, Spotify, Notion)'
+        required: true
+        type: string
+      platform:
+        description: 'Target platform'
+        required: true
+        default: 'web'
+        type: choice
+        options:
+          - web
+          - ios
+          - android
+      flow_limit:
+        description: 'Maximum number of flows to fetch from Mobbin'
+        required: false
+        default: '50'
+        type: string
+
+jobs:
+  import-app:
+    name: Import All Flows for App
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install Monorepo Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm --filter api exec prisma generate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Import All Mobbin Flows for App
+        run: pnpm --filter api exec tsx src/scripts/import-app-all-flows.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TARGET_APP_NAME: ${{ github.event.inputs.app_name }}
+          TARGET_PLATFORM: ${{ github.event.inputs.platform }}
+          FLOW_LIMIT: ${{ github.event.inputs.flow_limit }}

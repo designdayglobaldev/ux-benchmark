@@ -1,0 +1,489 @@
+import 'dotenv/config';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { createClient } from '@supabase/supabase-js';
+import Anthropic from '@anthropic-ai/sdk';
+import sharp from 'sharp';
+import { prisma } from '../db/prisma';
+
+const anthropic = new Anthropic({
+  apiKey: process.env.ANTHROPIC_API_KEY || 'dummy_to_prevent_crash',
+});
+
+const supabase = createClient(
+  process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co',
+  process.env.SUPABASE_SERVICE_ROLE_KEY || 'placeholder-key'
+);
+
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
+async function readStore() {
+  const integration = await prisma.integration.findUnique({ where: { provider: 'MOBBIN' } });
+  if (integration && integration.config) {
+    return integration.config as any;
+  }
+  return { mobbinClientConfig: {}, mobbinTokens: {} };
+}
+
+async function writeStore(data: any) {
+  const store = await readStore();
+  const merged = { ...store, ...data };
+  await prisma.integration.upsert({
+    where: { provider: 'MOBBIN' },
+    update: { config: merged },
+    create: { provider: 'MOBBIN', config: merged },
+  });
+}
+
+async function refreshMobbinToken(store: any): Promise<any> {
+  if (!store.mobbinTokens?.refreshToken) {
+    throw new Error('No refresh token available. Please reconnect Mobbin in Admin Settings.');
+  }
+
+  const dcrMetaRes = await fetch('https://api.mobbin.com/.well-known/oauth-protected-resource/mcp');
+  const dcrMeta = await dcrMetaRes.json();
+  const authServerUrl = dcrMeta.authorization_servers?.[0] || 'https://api.mobbin.com';
+  const authMetaRes = await fetch(`${authServerUrl}/.well-known/oauth-authorization-server`);
+  const authMeta = await authMetaRes.json();
+
+  const tokenRes = await fetch(authMeta.token_endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      client_id: store.mobbinClientConfig?.clientId!,
+      refresh_token: store.mobbinTokens.refreshToken,
+    }),
+  });
+
+  if (!tokenRes.ok) {
+    const errText = await tokenRes.text();
+    throw new Error(`Token refresh failed: ${errText}`);
+  }
+
+  const tokenData = await tokenRes.json();
+  const newTokens = {
+    accessToken: tokenData.access_token,
+    refreshToken: tokenData.refresh_token || store.mobbinTokens.refreshToken,
+  };
+
+  await writeStore({ mobbinTokens: newTokens });
+  return newTokens;
+}
+
+function isCreditError(error: any): boolean {
+  const msg = (error?.message || '').toLowerCase();
+  return (
+    error?.status === 429 ||
+    error?.status === 402 ||
+    msg.includes('credit') ||
+    msg.includes('balance') ||
+    msg.includes('billing') ||
+    msg.includes('quota') ||
+    msg.includes('fund')
+  );
+}
+
+async function checkClaudeCredits() {
+  if (!process.env.ANTHROPIC_API_KEY) {
+    console.warn('ANTHROPIC_API_KEY is not set. Skipping AI analysis.');
+    return false;
+  }
+  try {
+    await anthropic.messages.create({
+      model: 'claude-3-haiku-20240307',
+      max_tokens: 1,
+      messages: [{ role: 'user', content: 'ping' }],
+    });
+    return true;
+  } catch (error: any) {
+    if (isCreditError(error)) {
+      throw new Error('Claude AI credits expired! Please recharge your Anthropic account before uploading.');
+    }
+    throw error;
+  }
+}
+
+async function callMobbinSearchFlows(store: any, appName: string, platform: string, limit: number) {
+  const runTool = async (accessToken: string) => {
+    const transport = new StreamableHTTPClientTransport(new URL('https://api.mobbin.com/mcp'), {
+      requestInit: { headers: { Authorization: `Bearer ${accessToken}` } },
+    });
+    const client = new Client({ name: 'github-action-importer', version: '1.0.0' }, { capabilities: {} });
+    try {
+      await client.connect(transport);
+      const result = await client.callTool({
+        name: 'search_flows',
+        arguments: { query: appName, platform, limit },
+      });
+      await client.close();
+      return result.content as any[];
+    } catch (err) {
+      try {
+        await client.close();
+      } catch {}
+      throw err;
+    }
+  };
+
+  try {
+    return await runTool(store.mobbinTokens.accessToken);
+  } catch (mcpError: any) {
+    if (
+      mcpError?.message?.includes('unauthorized') ||
+      mcpError?.message?.includes('expired access token') ||
+      mcpError?.code === 401
+    ) {
+      console.log('Mobbin access token expired. Attempting to refresh...');
+      try {
+        const newTokens = await refreshMobbinToken(store);
+        return await runTool(newTokens.accessToken);
+      } catch (refreshErr) {
+        console.error('Refresh failed:', refreshErr);
+        throw new Error('Mobbin session expired. Please disconnect and reconnect your Mobbin account in Admin Settings.');
+      }
+    }
+    throw mcpError;
+  }
+}
+
+async function downloadImageWithRetry(url: string): Promise<Buffer | null> {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const imgRes = await fetch(url);
+      if (!imgRes.ok) throw new Error(`HTTP ${imgRes.status}`);
+      const arrayBuffer = await imgRes.arrayBuffer();
+      return Buffer.from(arrayBuffer);
+    } catch (err) {
+      if (attempt === 2) {
+        console.error(`Failed to download image after 2 attempts: ${url}`, err);
+        return null;
+      }
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+  return null;
+}
+
+async function main() {
+  const appName = process.env.TARGET_APP_NAME?.trim();
+  const platform = (process.env.TARGET_PLATFORM || 'web').trim();
+  const limit = Number(process.env.FLOW_LIMIT || 50);
+
+  if (!appName) {
+    throw new Error('TARGET_APP_NAME environment variable is required.');
+  }
+
+  console.log(`Starting Mobbin full-app import for "${appName}" (${platform})...`);
+
+  const store = await readStore();
+  if (!store.mobbinTokens?.accessToken) {
+    throw new Error('Not authenticated with Mobbin. Please connect Mobbin in Admin Settings first.');
+  }
+
+  const aiEnabled = await checkClaudeCredits();
+
+  const content = await callMobbinSearchFlows(store, appName, platform, limit);
+  const flowsText = content?.[0]?.text;
+  if (!flowsText) {
+    console.log('No flows returned from Mobbin.');
+    return;
+  }
+
+  const parsed = JSON.parse(flowsText);
+  const flows: any[] = parsed.flows || [];
+  if (flows.length === 0) {
+    console.log(`No flows found on Mobbin for "${appName}".`);
+    return;
+  }
+
+  console.log(`Found ${flows.length} flows for "${appName}".`);
+
+  // Find or create App
+  let app = await prisma.app.findFirst({
+    where: { name: { equals: appName, mode: 'insensitive' } },
+  });
+
+  if (!app) {
+    let category = await prisma.category.findFirst();
+    if (!category) {
+      category = await prisma.category.create({
+        data: { title: 'Uncategorized', slug: 'uncategorized', status: 'DRAFT' },
+      });
+    }
+    const baseAppSlug = slugify(appName) || 'app';
+    const existingSlug = await prisma.app.findUnique({ where: { slug: baseAppSlug } });
+    const appSlug = existingSlug ? `${baseAppSlug}-${Math.random().toString(36).substring(2, 6)}` : baseAppSlug;
+
+    app = await prisma.app.create({
+      data: {
+        name: appName,
+        slug: appSlug,
+        categoryId: category.id,
+        appLogo: '',
+        appThumbnail: '',
+        platform: [platform],
+        status: 'DRAFT',
+      },
+    });
+    console.log(`Created new DRAFT App "${app.name}" (${app.id}).`);
+  } else {
+    console.log(`Using existing App "${app.name}" (${app.id}).`);
+  }
+
+  // Load AI context once
+  const [uiElements, patterns] = await Promise.all([
+    prisma.uiElement.findMany({ select: { id: true, title: true } }),
+    prisma.pattern.findMany({ select: { id: true, title: true } }),
+  ]);
+
+  const uiElementsList = uiElements.map((e) => `- ${e.title} (ID: ${e.id})`).join('\n');
+  const patternsList = patterns.map((p) => `- ${p.title} (ID: ${p.id})`).join('\n');
+  const validUiElementIds = new Set(uiElements.map((e) => e.id));
+  const validPatternIds = new Set(patterns.map((p) => p.id));
+
+  const appContext = `
+APP CONTEXT (Use this to deeply contextualize your analysis):
+- App Name: ${app.name}
+- Description: ${app.description || 'N/A'}
+- Target Audience: ${app.targetAudience || 'N/A'}
+- Market: ${app.market?.join(', ') || 'N/A'}
+- Look & Feel: ${app.lookAndFeelTags?.join(', ') || 'N/A'}
+- Ease of Use: ${app.easeOfUseTags?.join(', ') || 'N/A'}
+`;
+
+  let creditsExhausted = false;
+  let totalImported = 0;
+
+  for (const mFlow of flows) {
+    const flowName = mFlow.name?.trim() || 'Untitled Flow';
+    const flowSlug = slugify(flowName) || `flow-${Date.now()}`;
+
+    const flow = await prisma.flow.upsert({
+      where: { slug: flowSlug },
+      update: {},
+      create: { name: flowName, slug: flowSlug, status: 'DRAFT' },
+    });
+
+    const existingScreens = await prisma.screen.findMany({
+      where: { appId: app.id, flowId: flow.id },
+      select: { id: true },
+    });
+
+    if (existingScreens.length > 0) {
+      console.log(`Skipping flow "${flowName}" — already has ${existingScreens.length} screens for this app.`);
+      continue;
+    }
+
+    const rawScreens: any[] = mFlow.screens || [];
+    const seenUrls = new Set<string>();
+    const screensToImport: any[] = [];
+    for (const s of rawScreens) {
+      const url = s.image_url || s.imageUrl || s.url;
+      if (url && !seenUrls.has(url)) {
+        seenUrls.add(url);
+        screensToImport.push({ ...s, image_url: url });
+      }
+    }
+
+    if (screensToImport.length === 0) {
+      console.log(`Skipping flow "${flowName}" — no valid screen URLs.`);
+      continue;
+    }
+
+    console.log(`Importing ${screensToImport.length} screens for flow "${flowName}"...`);
+
+    const aiJobs: { screenId: string; base64Image: string; mScreen: any }[] = [];
+
+    for (let index = 0; index < screensToImport.length; index++) {
+      const mScreen = screensToImport[index];
+      const screenNo = index + 1;
+      const screenName = `${app.name} - ${flow.name} - Screen ${screenNo}`;
+
+      let finalImageUrl = mScreen.image_url;
+      let processedBuffer: Buffer | null = null;
+
+      try {
+        const buffer = await downloadImageWithRetry(mScreen.image_url);
+        if (buffer) {
+          const metadata = await sharp(buffer).metadata();
+          const watermarkHeight = Math.floor((metadata.width || 0) * 0.08);
+          const cropHeight = Math.max(1, (metadata.height || 0) - watermarkHeight);
+
+          processedBuffer = await sharp(buffer)
+            .extract({ left: 0, top: 0, width: metadata.width || 0, height: cropHeight })
+            .resize({ width: 600 })
+            .webp({ quality: 80 })
+            .toBuffer();
+
+          const fileName = `screens/${Date.now()}_${Math.random().toString(36).substring(7)}.webp`;
+          const { data, error } = await supabase.storage.from('apps').upload(fileName, processedBuffer, {
+            contentType: 'image/webp',
+          });
+
+          if (!error && data) {
+            finalImageUrl = `${process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL}/storage/v1/object/public/apps/${data.path}`;
+          }
+        }
+      } catch (e) {
+        console.error(`Failed processing image for screen ${screenNo}:`, e);
+      }
+
+      const baseSlug = slugify(screenName);
+      const slug = `${baseSlug}-${Math.random().toString(36).substring(2, 6)}`;
+
+      const newScreen = await prisma.screen.create({
+        data: {
+          appId: app.id,
+          flowId: flow.id,
+          name: screenName,
+          slug,
+          screenNo,
+          imageUrl: finalImageUrl,
+          status: 'DRAFT',
+          uxAnalysis: mScreen.description || '',
+          tonalityAndContent: '',
+          keyHighlights: '',
+          evidenceWhoWhy: '',
+          whereToUse: '',
+          whereNotToUse: '',
+        },
+      });
+
+      totalImported++;
+
+      if (processedBuffer && aiEnabled && !creditsExhausted) {
+        aiJobs.push({
+          screenId: newScreen.id,
+          base64Image: processedBuffer.toString('base64'),
+          mScreen,
+        });
+      }
+    }
+
+    // Link AppFlow
+    const existingAppFlow = await prisma.appFlow.findUnique({
+      where: { appId_flowId: { appId: app.id, flowId: flow.id } },
+    });
+    if (!existingAppFlow) {
+      const flowCount = await prisma.appFlow.count({ where: { appId: app.id } });
+      await prisma.appFlow.create({
+        data: { appId: app.id, flowId: flow.id, sequence: flowCount + 1 },
+      });
+    }
+
+    // Run AI analysis for this flow's screens
+    for (let i = 0; i < aiJobs.length; i++) {
+      if (creditsExhausted) break;
+      const job = aiJobs[i];
+      try {
+        console.log(`Analyzing "${flowName}" screen ${i + 1}/${aiJobs.length} with Claude...`);
+        const message = await anthropic.messages.create({
+          model: 'claude-sonnet-5',
+          max_tokens: 4096,
+          system: `You are an elite Senior UX Researcher and Product Designer. Your task is to analyze the provided screenshot of a mobile/web application screen and auto-generate comprehensive metadata for a UX library database.
+Write high-quality, professional, descriptive, and actionable content. Be very insightful and focus on the deep psychological and usability reasons for the design. Use proper HTML formatting (e.g., <p>, <strong>, <ul>) for all text fields since they will be rendered in a Rich Text Editor.
+
+${appContext}
+
+Additionally, you must accurately categorize the screen by selecting the most relevant UI Elements and UX Patterns from the following available lists. Return an array of the corresponding IDs. Do not make up IDs.
+
+AVAILABLE UI ELEMENTS:
+${uiElementsList}
+
+AVAILABLE UX PATTERNS:
+${patternsList}
+
+IMPORTANT: You MUST use the submit_screen_data tool properly. Output a real JSON object with the generated data.`,
+          messages: [
+            {
+              role: 'user',
+              content: [
+                { type: 'image', source: { type: 'base64', media_type: 'image/webp', data: job.base64Image } },
+                {
+                  type: 'text',
+                  text: 'Please analyze this UI screen and generate the structured screen data, including assigning relevant uiElementIds and patternIds.',
+                },
+              ],
+            },
+          ],
+          tools: [
+            {
+              name: 'submit_screen_data',
+              description: 'Submit the structured screen metadata and UX analysis',
+              input_schema: {
+                type: 'object',
+                properties: {
+                  uxAnalysis: { type: 'string' },
+                  tonalityAndContent: { type: 'string' },
+                  keyHighlights: { type: 'string' },
+                  evidenceWhoWhy: { type: 'string' },
+                  whereToUse: { type: 'string' },
+                  whereNotToUse: { type: 'string' },
+                  uiElementIds: { type: 'array', items: { type: 'string' } },
+                  patternIds: { type: 'array', items: { type: 'string' } },
+                },
+                required: [
+                  'uxAnalysis',
+                  'tonalityAndContent',
+                  'keyHighlights',
+                  'evidenceWhoWhy',
+                  'whereToUse',
+                  'whereNotToUse',
+                  'uiElementIds',
+                  'patternIds',
+                ],
+              },
+            },
+          ],
+          tool_choice: { type: 'tool', name: 'submit_screen_data' },
+        });
+
+        const toolCall = message.content.find((block: any) => block.type === 'tool_use');
+        if (toolCall && toolCall.type === 'tool_use') {
+          const parsedAi = toolCall.input as any;
+          await prisma.screen.update({
+            where: { id: job.screenId },
+            data: {
+              uxAnalysis: parsedAi.uxAnalysis || job.mScreen.description || '',
+              tonalityAndContent: parsedAi.tonalityAndContent || '',
+              keyHighlights: parsedAi.keyHighlights || '',
+              evidenceWhoWhy: parsedAi.evidenceWhoWhy || '',
+              whereToUse: parsedAi.whereToUse || '',
+              whereNotToUse: parsedAi.whereNotToUse || '',
+              uiElements: Array.isArray(parsedAi.uiElementIds)
+                ? { connect: parsedAi.uiElementIds.filter((id: string) => validUiElementIds.has(id)).map((id: string) => ({ id })) }
+                : undefined,
+              patterns: Array.isArray(parsedAi.patternIds)
+                ? { connect: parsedAi.patternIds.filter((id: string) => validPatternIds.has(id)).map((id: string) => ({ id })) }
+                : undefined,
+            },
+          });
+        }
+      } catch (e: any) {
+        console.error(`Claude analysis failed for screen ${job.screenId}:`, e);
+        if (isCreditError(e)) {
+          console.warn('Claude AI credits exhausted mid-batch. Remaining screens are saved and can be re-analyzed in "Logs & Incomplete".');
+          creditsExhausted = true;
+          break;
+        }
+      }
+    }
+  }
+
+  console.log(`Done! Imported ${totalImported} screens across "${app.name}".`);
+}
+
+main()
+  .catch((err) => {
+    console.error('Import failed:', err);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
