@@ -1,39 +1,43 @@
 {
   "metadata": {
-    "generatedAt": "2026-11-23T13:08:00+05:30",
+    "generatedAt": "2026-12-01T06:24:53.270Z",
     "specificationReference": "Section 17 (Fast-Track Roadmap, Step 1)",
-    "authoritativeSourceFile": "apps/api/scratch/fusion_variants_scoreboard.json",
+    "fieldMatchesCache": "apps/api/scratch/dev77_field_matches_cache.json",
     "datasetFiles": {
-      "canonicalDataset": {
-        "path": "docs/UX_BENCH_V2_DATASET.json",
-        "sha256": "2213b9300331b5d4d28322aa4612c3f59df05264fd14f46fc03b501ddb730177"
-      },
       "reconciledDataset": {
         "path": "docs/UX_BENCH_V2_RECONCILED.json",
-        "sha256": "e2b9f36a3a491e81778806453324f92edb4931c439aa8d5a743fb05608a8725f"
+        "sha256": "e2b9f36a3a491e81778806453324f92edb4931c439aa8d5a743fb05608a8725f",
+        "note": "Authoritative reconciled ground-truth labels (A0 = 0.5513 on n=56 verified dev queries; dropped 21 unanswerable queries set to targets=[])."
+      },
+      "canonicalDataset": {
+        "path": "docs/UX_BENCH_V2_DATASET.json",
+        "sha256": "2213b9300331b5d4d28322aa4612c3f59df05264fd14f46fc03b501ddb730177",
+        "note": "Original pre-reconciliation UX-Bench v2 dataset (A0 = 0.4410 on n=77, A0 = 0.5326 on n=56)."
       }
-    },
-    "note": "All baseline arms (A, A0) and fusion variants (V1, V2, V3, V4) scored strictly from the single unified scoreboard file to ensure 100% consistency."
+    }
   },
-  "fullDevSet_77": {
-    "subsetLabel": "Full Dev Set (n=77)",
-    "queryCount": 77,
+  "reconciled_verifiedDevSet_56": {
+    "subsetLabel": "Reconciled Labels — Verified Dev Set (n=56, A0 = 0.5513)",
+    "labelHash": "e2b9f36a3a491e81778806453324f92edb4931c439aa8d5a743fb05608a8725f",
+    "queryCount": 56,
     "summary": [
       {
         "armKey": "armA",
         "armName": "Arm A (Naive Reranker)",
-        "meanNdcg10": 0.4223281183436307,
-        "meanDeltaVsA0": -0.01863757282928674,
+        "n": 56,
+        "meanNdcg10": 0.5277640633529068,
+        "meanDeltaVsA0": -0.02355792590231513,
         "ci95": [
-          -0.0393697777387044,
-          -0.001674572653423254
+          -0.05226787845452706,
+          -0.001156115793000018
         ],
-        "pValue": 0.987
+        "pValue": 0.9813
       },
       {
         "armKey": "armA0",
         "armName": "Arm A0 (Dense Only Baseline)",
-        "meanNdcg10": 0.44096569117291745,
+        "n": 56,
+        "meanNdcg10": 0.551321989255222,
         "meanDeltaVsA0": 0,
         "ci95": [
           0,
@@ -44,117 +48,253 @@
       {
         "armKey": "v1_rerankOnly",
         "armName": "Variant 1 (Rerank-Only / Zero Injections)",
-        "meanNdcg10": 0.4541551757074116,
-        "meanDeltaVsA0": 0.013189484534494145,
+        "n": 56,
+        "meanNdcg10": 0.569383381373254,
+        "meanDeltaVsA0": 0.018061392118031958,
         "ci95": [
-          -0.019014096385261837,
-          0.045687180994137405
+          -0.025178616162035587,
+          0.061527499416836655
         ],
-        "pValue": 0.2182
+        "pValue": 0.207
       },
       {
         "armKey": "v2_top3FieldHits",
         "armName": "Variant 2 (Capped Top-3 Field Hits)",
-        "meanNdcg10": 0.46729076695373667,
-        "meanDeltaVsA0": 0.026325075780819218,
+        "n": 56,
+        "meanNdcg10": 0.5846666981227535,
+        "meanDeltaVsA0": 0.03334470886753126,
         "ci95": [
-          -0.015275105011844764,
-          0.06645761836636338
+          -0.022810838397618653,
+          0.08832595289790438
         ],
-        "pValue": 0.1041
+        "pValue": 0.1238
       },
       {
         "armKey": "v3_lowWeight",
         "armName": "Variant 3 (Low-Weight w=0.20 Fusion)",
-        "meanNdcg10": 0.4878884696963372,
-        "meanDeltaVsA0": 0.04692277852341975,
+        "n": 56,
+        "meanNdcg10": 0.6130062278399786,
+        "meanDeltaVsA0": 0.06168423858475668,
         "ci95": [
-          0.007037781058821253,
-          0.08553005702185797
+          0.008961612176993277,
+          0.11273594160432006
         ],
-        "pValue": 0.0088
+        "pValue": 0.0106
       },
       {
         "armKey": "v4_currentUnrouted",
         "armName": "Variant 4 (Full Unrouted w=0.50 Fusion)",
-        "meanNdcg10": 0.44095942874569105,
-        "meanDeltaVsA0": -0.000006262427226400025,
+        "n": 56,
+        "meanNdcg10": 0.5558164366529609,
+        "meanDeltaVsA0": 0.004494447397738836,
         "ci95": [
-          -0.05164832488593653,
-          0.051378058189605016
+          -0.0638173122176633,
+          0.07079101024128728
         ],
-        "pValue": 0.4947
+        "pValue": 0.4503
       }
     ],
-    "intentBreakdown": [
+    "intentBreakdown_V3_vs_A0": [
+      {
+        "intent": "flow",
+        "count": 19,
+        "meanA0": 0.6957995974518958,
+        "meanVariant3": 0.7042616979662357,
+        "delta": 0.00846210051433989,
+        "ci95": [
+          -0.09151230808162476,
+          0.10273919305705785
+        ],
+        "pValue": 0.4324
+      },
+      {
+        "intent": "situational",
+        "count": 13,
+        "meanA0": 0.3651612283902991,
+        "meanVariant3": 0.5305106203100209,
+        "delta": 0.16534939191972178,
+        "ci95": [
+          0.0733343144525702,
+          0.25815767349347046
+        ],
+        "pValue": 0.0001
+      },
+      {
+        "intent": "component",
+        "count": 9,
+        "meanA0": 0.3359573653575947,
+        "meanVariant3": 0.3726753396826015,
+        "delta": 0.036717974325006814,
+        "ci95": [
+          -0.10534301574607151,
+          0.1762897948761146
+        ],
+        "pValue": 0.3191
+      },
+      {
+        "intent": "compare",
+        "count": 15,
+        "meanA0": 0.6588751192942782,
+        "meanVariant3": 0.7131106917671096,
+        "delta": 0.054235572472831436,
+        "ci95": [
+          -0.01856121229718009,
+          0.13088874206239634
+        ],
+        "pValue": 0.0756
+      }
+    ]
+  },
+  "reconciled_fullDevSet_77": {
+    "subsetLabel": "Reconciled Labels — Full Dev Set (n=77, 21 unanswerable queries scored 0 with targets=[])",
+    "labelHash": "e2b9f36a3a491e81778806453324f92edb4931c439aa8d5a743fb05608a8725f",
+    "queryCount": 77,
+    "summary": [
+      {
+        "armKey": "armA",
+        "armName": "Arm A (Naive Reranker)",
+        "n": 77,
+        "meanNdcg10": 0.38382840971120497,
+        "meanDeltaVsA0": -0.01713303701986555,
+        "ci95": [
+          -0.03826207580384945,
+          -0.0009839676028103714
+        ],
+        "pValue": 0.9831
+      },
+      {
+        "armKey": "armA0",
+        "armName": "Arm A0 (Dense Only Baseline)",
+        "n": 77,
+        "meanNdcg10": 0.4009614467310706,
+        "meanDeltaVsA0": 0,
+        "ci95": [
+          0,
+          0
+        ],
+        "pValue": 1
+      },
+      {
+        "armKey": "v1_rerankOnly",
+        "armName": "Variant 1 (Rerank-Only / Zero Injections)",
+        "n": 77,
+        "meanNdcg10": 0.41409700463509375,
+        "meanDeltaVsA0": 0.013135557904023243,
+        "ci95": [
+          -0.018543968408872492,
+          0.045231499176153205
+        ],
+        "pValue": 0.2091
+      },
+      {
+        "armKey": "v2_top3FieldHits",
+        "armName": "Variant 2 (Capped Top-3 Field Hits)",
+        "n": 77,
+        "meanNdcg10": 0.42521214408927527,
+        "meanDeltaVsA0": 0.024250697358204554,
+        "ci95": [
+          -0.016263768580645908,
+          0.06538864721411476
+        ],
+        "pValue": 0.1238
+      },
+      {
+        "armKey": "v3_lowWeight",
+        "armName": "Variant 3 (Low-Weight w=0.20 Fusion)",
+        "n": 77,
+        "meanNdcg10": 0.4458227111563481,
+        "meanDeltaVsA0": 0.04486126442527759,
+        "ci95": [
+          0.006674553314929682,
+          0.08368445381598327
+        ],
+        "pValue": 0.0108
+      },
+      {
+        "armKey": "v4_currentUnrouted",
+        "armName": "Variant 4 (Full Unrouted w=0.50 Fusion)",
+        "n": 77,
+        "meanNdcg10": 0.40423013574760797,
+        "meanDeltaVsA0": 0.0032686890165373357,
+        "ci95": [
+          -0.046637017118017265,
+          0.05104804786572532
+        ],
+        "pValue": 0.4527
+      }
+    ],
+    "intentBreakdown_V3_vs_A0": [
       {
         "intent": "flow",
         "count": 21,
-        "meanA0": 0.6588318462547859,
-        "meanVariant3": 0.675071586018514,
-        "delta": 0.016239739763728167,
+        "meanA0": 0.6295329691231438,
+        "meanVariant3": 0.6371891553027846,
+        "delta": 0.007656186179640854,
         "ci95": [
-          -0.07519726148989578,
-          0.10607982098522284
+          -0.07966552105253714,
+          0.09473075881484294
         ],
-        "pValue": 0.3552
+        "pValue": 0.4341
       },
       {
         "intent": "situational",
         "count": 21,
-        "meanA0": 0.2353991483808796,
-        "meanVariant3": 0.32366232608108014,
-        "delta": 0.08826317770020053,
+        "meanA0": 0.22605218900351845,
+        "meanVariant3": 0.3284113363823939,
+        "delta": 0.10235914737887539,
         "ci95": [
-          0.030733527870276316,
-          0.1509625374222629
+          0.040367947831197445,
+          0.17203299258476537
         ],
-        "pValue": 0.0008
+        "pValue": 0.0001
       },
       {
         "intent": "component",
         "count": 18,
-        "meanA0": 0.2722001644564873,
-        "meanVariant3": 0.2656960814331329,
-        "delta": -0.006504083023354423,
+        "meanA0": 0.16797868267879734,
+        "meanVariant3": 0.18633766984130076,
+        "delta": 0.018358987162503407,
         "ci95": [
-          -0.07974644474051629,
-          0.06730877892176447
+          -0.053604530054542986,
+          0.09171459436895933
         ],
-        "pValue": 0.5704
+        "pValue": 0.3236
       },
       {
         "intent": "compare",
         "count": 17,
-        "meanA0": 0.6044649631028762,
-        "meanVariant3": 0.6947923851017703,
-        "delta": 0.0903274219988941,
+        "meanA0": 0.5813603993773043,
+        "meanVariant3": 0.6292153162650967,
+        "delta": 0.04785491688779245,
         "ci95": [
-          0.018958875679066622,
-          0.16022123506628594
+          -0.01867492239999236,
+          0.11601220193225056
         ],
-        "pValue": 0.0067
+        "pValue": 0.0814
       }
     ]
   },
-  "verifiedDevSet_56": {
-    "subsetLabel": "Verified Dev Set (n=56, phantom targets dropped)",
+  "canonical_verifiedDevSet_56": {
+    "subsetLabel": "Pre-Reconciliation Canonical Labels — Verified Dev Set (n=56, A0 = 0.5326)",
+    "labelHash": "2213b9300331b5d4d28322aa4612c3f59df05264fd14f46fc03b501ddb730177",
     "queryCount": 56,
     "summary": [
       {
         "armKey": "armA",
         "armName": "Arm A (Naive Reranker)",
+        "n": 56,
         "meanNdcg10": 0.508965945453943,
-        "meanDeltaVsA0": -0.023672700884917686,
+        "meanDeltaVsA0": -0.023672700884917502,
         "ci95": [
-          -0.052432609739885665,
-          -0.0016353725404557912
+          -0.05238265343712943,
+          -0.0012998318984712928
         ],
-        "pValue": 0.9834
+        "pValue": 0.9821
       },
       {
         "armKey": "armA0",
         "armName": "Arm A0 (Dense Only Baseline)",
+        "n": 56,
         "meanNdcg10": 0.5326386463388607,
         "meanDeltaVsA0": 0,
         "ci95": [
@@ -166,70 +306,74 @@
       {
         "armKey": "v1_rerankOnly",
         "armName": "Variant 1 (Rerank-Only / Zero Injections)",
-        "meanNdcg10": 0.5513915756787888,
-        "meanDeltaVsA0": 0.018752929339928115,
+        "n": 56,
+        "meanNdcg10": 0.5494598131778953,
+        "meanDeltaVsA0": 0.016821166839034802,
         "ci95": [
-          -0.02271682827797576,
-          0.05995605774532155
+          -0.024041080709230396,
+          0.05788949987027531
         ],
-        "pValue": 0.1892
+        "pValue": 0.2108
       },
       {
         "armKey": "v2_top3FieldHits",
         "armName": "Variant 2 (Capped Top-3 Field Hits)",
-        "meanNdcg10": 0.5710377509413862,
-        "meanDeltaVsA0": 0.03839910460252549,
+        "n": 56,
+        "meanNdcg10": 0.5680831771856496,
+        "meanDeltaVsA0": 0.035444530846789044,
         "ci95": [
-          -0.013403678489762186,
-          0.08856566528746627
+          -0.01631726266689731,
+          0.08597393390982003
         ],
-        "pValue": 0.0729
+        "pValue": 0.0913
       },
       {
         "armKey": "v3_lowWeight",
         "armName": "Variant 3 (Low-Weight w=0.20 Fusion)",
-        "meanNdcg10": 0.5974818558924114,
-        "meanDeltaVsA0": 0.06484320955355072,
+        "n": 56,
+        "meanNdcg10": 0.5943507457511007,
+        "meanDeltaVsA0": 0.061712099412240276,
         "ci95": [
-          0.016582259374064365,
-          0.11346013010889114
+          0.01213709691503169,
+          0.11025964170256032
         ],
-        "pValue": 0.0053
+        "pValue": 0.0072
       },
       {
         "armKey": "v4_currentUnrouted",
         "armName": "Variant 4 (Full Unrouted w=0.50 Fusion)",
-        "meanNdcg10": 0.5437903338988693,
-        "meanDeltaVsA0": 0.011151687560008616,
+        "n": 56,
+        "meanNdcg10": 0.5427048462672442,
+        "meanDeltaVsA0": 0.010066199928383568,
         "ci95": [
-          -0.05326575426955258,
-          0.07364138417624476
+          -0.05333711243644896,
+          0.07220700254670075
         ],
-        "pValue": 0.3702
+        "pValue": 0.3808
       }
     ],
-    "intentBreakdown": [
+    "intentBreakdown_V3_vs_A0": [
       {
         "intent": "flow",
         "count": 19,
         "meanA0": 0.665968116627835,
-        "meanVariant3": 0.6856509219462423,
-        "delta": 0.01968280531840738,
+        "meanVariant3": 0.6769427045609138,
+        "delta": 0.010974587933078877,
         "ci95": [
-          -0.06999019236206079,
-          0.10913899983307422
+          -0.08277565371371694,
+          0.09922924462943612
         ],
-        "pValue": 0.332
+        "pValue": 0.4103
       },
       {
         "intent": "situational",
         "count": 13,
         "meanA0": 0.3730564798153948,
-        "meanVariant3": 0.5161558597128434,
-        "delta": 0.1430993798974486,
+        "meanVariant3": 0.5153953952826776,
+        "delta": 0.14233891546728292,
         "ci95": [
-          0.06229690829773711,
-          0.22678219882311848
+          0.06281976441290804,
+          0.22419055832186366
         ],
         "pValue": 0.0001
       },
@@ -238,24 +382,153 @@
         "count": 9,
         "meanA0": 0.3298280175384986,
         "meanVariant3": 0.35734108279128823,
-        "delta": 0.027513065252789626,
+        "delta": 0.0275130652527897,
         "ci95": [
-          -0.10722680516597903,
-          0.15574880065551466
+          -0.10710449259073924,
+          0.15547167930226563
         ],
-        "pValue": 0.3357
+        "pValue": 0.3449
       },
       {
         "intent": "compare",
         "count": 15,
         "meanA0": 0.6237455722400472,
         "meanVariant3": 0.7003680327738587,
-        "delta": 0.0766224605338115,
+        "delta": 0.07662246053381144,
         "ci95": [
-          -0.0018658739624365075,
-          0.1549851566335369
+          -0.0025489581918650807,
+          0.15659374685306215
         ],
-        "pValue": 0.0278
+        "pValue": 0.0295
+      }
+    ]
+  },
+  "canonical_fullDevSet_77": {
+    "subsetLabel": "Pre-Reconciliation Canonical Labels — Full Dev Set (n=77, A0 = 0.4410)",
+    "labelHash": "2213b9300331b5d4d28322aa4612c3f59df05264fd14f46fc03b501ddb730177",
+    "queryCount": 77,
+    "summary": [
+      {
+        "armKey": "armA",
+        "armName": "Arm A (Naive Reranker)",
+        "n": 77,
+        "meanNdcg10": 0.4223281183436307,
+        "meanDeltaVsA0": -0.018637572829286755,
+        "ci95": [
+          -0.04012621296872247,
+          -0.002039816816350607
+        ],
+        "pValue": 0.9883
+      },
+      {
+        "armKey": "armA0",
+        "armName": "Arm A0 (Dense Only Baseline)",
+        "n": 77,
+        "meanNdcg10": 0.44096569117291745,
+        "meanDeltaVsA0": 0,
+        "ci95": [
+          0,
+          0
+        ],
+        "pValue": 1
+      },
+      {
+        "armKey": "v1_rerankOnly",
+        "armName": "Variant 1 (Rerank-Only / Zero Injections)",
+        "n": 77,
+        "meanNdcg10": 0.4527502575249435,
+        "meanDeltaVsA0": 0.01178456635202613,
+        "ci95": [
+          -0.020524496332868045,
+          0.04456623418378509
+        ],
+        "pValue": 0.238
+      },
+      {
+        "armKey": "v2_top3FieldHits",
+        "armName": "Variant 2 (Capped Top-3 Field Hits)",
+        "n": 77,
+        "meanNdcg10": 0.46514198604047385,
+        "meanDeltaVsA0": 0.02417629486755623,
+        "ci95": [
+          -0.01678431832662164,
+          0.06481961319719612
+        ],
+        "pValue": 0.1257
+      },
+      {
+        "armKey": "v3_lowWeight",
+        "armName": "Variant 3 (Low-Weight w=0.20 Fusion)",
+        "n": 77,
+        "meanNdcg10": 0.48561129868447483,
+        "meanDeltaVsA0": 0.044645607511557515,
+        "ci95": [
+          0.0052365422027200684,
+          0.08415042425230186
+        ],
+        "pValue": 0.0126
+      },
+      {
+        "armKey": "v4_currentUnrouted",
+        "armName": "Variant 4 (Full Unrouted w=0.50 Fusion)",
+        "n": 77,
+        "meanNdcg10": 0.4406402260752681,
+        "meanDeltaVsA0": -0.00032546509764951785,
+        "ci95": [
+          -0.052135920178043894,
+          0.04991365591422274
+        ],
+        "pValue": 0.5064
+      }
+    ],
+    "intentBreakdown_V3_vs_A0": [
+      {
+        "intent": "flow",
+        "count": 21,
+        "meanA0": 0.6588318462547859,
+        "meanVariant3": 0.6671927226698835,
+        "delta": 0.008360876415097676,
+        "ci95": [
+          -0.08101493869665052,
+          0.09852778561951292
+        ],
+        "pValue": 0.431
+      },
+      {
+        "intent": "situational",
+        "count": 21,
+        "meanA0": 0.2353991483808796,
+        "meanVariant3": 0.32319156238621566,
+        "delta": 0.0877924140053361,
+        "ci95": [
+          0.03209566279589804,
+          0.15018187859816617
+        ],
+        "pValue": 0.0003
+      },
+      {
+        "intent": "component",
+        "count": 18,
+        "meanA0": 0.2722001644564873,
+        "meanVariant3": 0.2656960814331329,
+        "delta": -0.006504083023354473,
+        "ci95": [
+          -0.08152433913207736,
+          0.06724762263414458
+        ],
+        "pValue": 0.5706
+      },
+      {
+        "intent": "compare",
+        "count": 17,
+        "meanA0": 0.6044649631028762,
+        "meanVariant3": 0.6947923851017703,
+        "delta": 0.09032742199889406,
+        "ci95": [
+          0.01680660305010331,
+          0.16134268464512838
+        ],
+        "pValue": 0.0087
       }
     ]
   }

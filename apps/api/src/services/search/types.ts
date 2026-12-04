@@ -2,6 +2,10 @@ export interface CognitiveRetrievalParams {
   prompt: string;
   limit?: number;
   injectRationale?: boolean; // When true (Arm A+), injects whereToUse, whereNotToUse, and highlights into rerank payload
+  variant3Fusion?: boolean; // Feature flag: dense + unrouted low-weight per-field fusion (w=0.20), reranker bypassed
+  disableReranker?: boolean; // When true, bypass cross-encoder reranker (Arm A0 / Variant 3)
+  fieldFusionWeight?: number; // Weight w applied to ScreenFieldEmbedding matches (default 0.20)
+  precomputedQueryVector?: number[]; // Optional precomputed query vector for batched evaluations
 }
 
 export interface RetrievedFlowScreen {

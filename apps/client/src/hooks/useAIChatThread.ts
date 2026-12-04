@@ -69,9 +69,9 @@ export function useAIChatThread(sessionId: string | null | undefined, initialPro
   const chatMutation = useMutation({
     mutationFn: async ({ prompt, clientMessageId }: { prompt: string; clientMessageId: string }) => {
       const isCognitiveEnabled =
-        typeof window !== 'undefined' &&
-        (window.localStorage.getItem('ENABLE_COGNITIVE_AI') === 'true' ||
-          window.location.search.includes('cognitive=true'));
+        typeof window === 'undefined' ||
+        (window.localStorage.getItem('ENABLE_COGNITIVE_AI') !== 'false' &&
+          !window.location.search.includes('cognitive=false'));
 
       const historyPayload = turns.map((t) => ({
         role: t.role,

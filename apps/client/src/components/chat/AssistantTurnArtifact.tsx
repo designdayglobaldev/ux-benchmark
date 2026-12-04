@@ -3,6 +3,7 @@ import { ArrowUpRight, Layers, Maximize2, ThumbsUp, ThumbsDown, Check, Copy } fr
 import { Link, useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { MarkdownWithCitations } from "@/components/ai-elements/markdown-with-citations";
 import { motion, AnimatePresence } from "motion/react";
 import { MESSAGE_ANIMATIONS } from "@/lib/message-animations";
 import { Message, MessageContent, MessageFooter } from "@/components/ui/message";
@@ -129,7 +130,7 @@ export function AssistantTurnArtifact({
         {/* Intro Markdown Text (Claude style: clean streaming without trailing cursor line) */}
         {introText && (
           <div className="prose prose-invert max-w-none text-[#E0E0E0] text-[14px] sm:text-[15px] leading-[26px] font-normal tracking-[-0.01em] prose-headings:font-medium prose-headings:text-white prose-p:my-2.5 prose-strong:text-white prose-strong:font-semibold prose-ul:my-2 prose-li:my-1">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{introText}</ReactMarkdown>
+            <MarkdownWithCitations content={introText} />
           </div>
         )}
 

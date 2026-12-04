@@ -1,0 +1,587 @@
+[
+  {
+    "id": "SPOT-001",
+    "queryId": "UXB-036",
+    "app": "dave",
+    "flow": "chatting-sending-messages",
+    "grade": 0,
+    "noFlows": "",
+    "notes": "Not related to payments"
+  },
+  {
+    "id": "SPOT-002",
+    "queryId": "UXB-036",
+    "app": "h-and-m",
+    "flow": "filtering-products-price-range",
+    "grade": 0,
+    "noFlows": "No Flows",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-003",
+    "queryId": "UXB-036",
+    "app": "h-and-m",
+    "flow": "product-filter",
+    "grade": 0,
+    "noFlows": "No Flows",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-004",
+    "queryId": "UXB-036",
+    "app": "cash-app",
+    "flow": "managing-accounts",
+    "grade": 0,
+    "noFlows": "",
+    "notes": "No related flow"
+  },
+  {
+    "id": "SPOT-005",
+    "queryId": "UXB-036",
+    "app": "brex",
+    "flow": "chatting-with-support",
+    "grade": 0,
+    "noFlows": "",
+    "notes": "Not related to payments"
+  },
+  {
+    "id": "SPOT-006",
+    "queryId": "UXB-036",
+    "app": "cleo",
+    "flow": "chatting-sending-messages",
+    "grade": 1,
+    "noFlows": "",
+    "notes": "Though it is not a direct transaction, this can be an example."
+  },
+  {
+    "id": "SPOT-007",
+    "queryId": "UXB-037",
+    "app": "cred",
+    "flow": "transferring-money",
+    "grade": 1,
+    "noFlows": "",
+    "notes": "it’s not really an account balance overview, but the cc’s credit limit can be an example."
+  },
+  {
+    "id": "SPOT-008",
+    "queryId": "UXB-037",
+    "app": "coinbase-wallet",
+    "flow": "setting-up",
+    "grade": 0,
+    "noFlows": "",
+    "notes": "Let’s skip this one for this context."
+  },
+  {
+    "id": "SPOT-009",
+    "queryId": "UXB-037",
+    "app": "wealthfront",
+    "flow": "dashboard",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-010",
+    "queryId": "UXB-037",
+    "app": "wealthfront",
+    "flow": "logging-tracking",
+    "grade": 0,
+    "noFlows": "",
+    "notes": "Not related"
+  },
+  {
+    "id": "SPOT-011",
+    "queryId": "UXB-037",
+    "app": "cleo",
+    "flow": "logging-tracking",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-012",
+    "queryId": "UXB-037",
+    "app": "brex",
+    "flow": "available-limit",
+    "grade": 1,
+    "noFlows": "",
+    "notes": "Partial match"
+  },
+  {
+    "id": "SPOT-013",
+    "queryId": "UXB-037",
+    "app": "brex",
+    "flow": "adding-an-alert",
+    "grade": 0,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-014",
+    "queryId": "UXB-038",
+    "app": "wealthfront",
+    "flow": "deleting-removing",
+    "grade": 1,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-015",
+    "queryId": "UXB-038",
+    "app": "venmo",
+    "flow": "banning-blocking",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-016",
+    "queryId": "UXB-038",
+    "app": "cred",
+    "flow": "transferring-money",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-017",
+    "queryId": "UXB-038",
+    "app": "dave",
+    "flow": "deleting-removing",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-018",
+    "queryId": "UXB-038",
+    "app": "venmo",
+    "flow": "transferring-money",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-019",
+    "queryId": "UXB-038",
+    "app": "cash-app",
+    "flow": "transferring-money",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-020",
+    "queryId": "UXB-038",
+    "app": "cash-app",
+    "flow": "managing-accounts",
+    "grade": 1,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-021",
+    "queryId": "UXB-040",
+    "app": "craft",
+    "flow": "editing-a-separator-pattern-washi-gallery",
+    "grade": 1,
+    "noFlows": "",
+    "notes": "It can be used for inline vs modal comparison, but this mentioned on doesn’t belong to permission priming."
+  },
+  {
+    "id": "SPOT-022",
+    "queryId": "UXB-040",
+    "app": "linear",
+    "flow": "onboarding",
+    "grade": 1,
+    "noFlows": "",
+    "notes": "It can be used for inline vs modal comparison, but this mentioned on doesn’t belong to permission priming."
+  },
+  {
+    "id": "SPOT-023",
+    "queryId": "UXB-040",
+    "app": "dave",
+    "flow": "setting-up",
+    "grade": 1,
+    "noFlows": "",
+    "notes": "It can be used for inline vs modal comparison, but this mentioned on doesn’t belong to permission priming."
+  },
+  {
+    "id": "SPOT-024",
+    "queryId": "UXB-040",
+    "app": "figma",
+    "flow": "browse-figjam-resources",
+    "grade": 1,
+    "noFlows": "",
+    "notes": "It can be used for inline vs modal comparison, but this mentioned on doesn’t belong to permission priming."
+  },
+  {
+    "id": "SPOT-025",
+    "queryId": "UXB-040",
+    "app": "arc-search",
+    "flow": "showing-hiding",
+    "grade": 1,
+    "noFlows": "",
+    "notes": "Same as above"
+  },
+  {
+    "id": "SPOT-026",
+    "queryId": "UXB-040",
+    "app": "arc-search",
+    "flow": "enabling-disabling",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-027",
+    "queryId": "UXB-040",
+    "app": "revolut",
+    "flow": "post-onboarding",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-028",
+    "queryId": "UXB-040",
+    "app": "shazam",
+    "flow": "searching-finding",
+    "grade": 0,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-029",
+    "queryId": "UXB-042",
+    "app": "brex",
+    "flow": "request-reimbursement",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-030",
+    "queryId": "UXB-042",
+    "app": "brex",
+    "flow": "eta-information",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-031",
+    "queryId": "UXB-042",
+    "app": "brex",
+    "flow": "reimbursement-reviewed",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-032",
+    "queryId": "UXB-042",
+    "app": "google-pay",
+    "flow": "transferring-money",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-033",
+    "queryId": "UXB-042",
+    "app": "brex",
+    "flow": "adding-a-receipt",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-034",
+    "queryId": "UXB-042",
+    "app": "brex",
+    "flow": "adding-an-external-attendee",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-035",
+    "queryId": "UXB-045",
+    "app": "cleo",
+    "flow": "reviewing-rating",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-036",
+    "queryId": "UXB-045",
+    "app": "cash-app",
+    "flow": "setting-up",
+    "grade": 0,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-037",
+    "queryId": "UXB-045",
+    "app": "cred",
+    "flow": "redeeming",
+    "grade": 2,
+    "noFlows": "",
+    "notes": "This can be used as a pattern rather than an anti-pattern."
+  },
+  {
+    "id": "SPOT-038",
+    "queryId": "UXB-045",
+    "app": "google-pay",
+    "flow": "redeeming",
+    "grade": 2,
+    "noFlows": "",
+    "notes": "This can be used as a pattern rather than an anti-pattern."
+  },
+  {
+    "id": "SPOT-039",
+    "queryId": "UXB-045",
+    "app": "brilliant",
+    "flow": "setting-a-streak-goal",
+    "grade": 0,
+    "noFlows": "",
+    "notes": "No related flow"
+  },
+  {
+    "id": "SPOT-040",
+    "queryId": "UXB-046",
+    "app": "arc-search",
+    "flow": "login",
+    "grade": 0,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-041",
+    "queryId": "UXB-046",
+    "app": "shazam",
+    "flow": "recording-audio-video",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-042",
+    "queryId": "UXB-046",
+    "app": "shazam",
+    "flow": "searching-finding",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-043",
+    "queryId": "UXB-046",
+    "app": "spotify",
+    "flow": "home",
+    "grade": 1,
+    "noFlows": "",
+    "notes": "Audio identification via search"
+  },
+  {
+    "id": "SPOT-044",
+    "queryId": "UXB-046",
+    "app": "shazam",
+    "flow": "onboarding",
+    "grade": 0,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-045",
+    "queryId": "UXB-047",
+    "app": "coinbase-wallet",
+    "flow": "editing-updating",
+    "grade": 1,
+    "noFlows": "",
+    "notes": "No re-authentication is there, but there is an option to select it."
+  },
+  {
+    "id": "SPOT-046",
+    "queryId": "UXB-047",
+    "app": "cash-app",
+    "flow": "managing-accounts",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-047",
+    "queryId": "UXB-047",
+    "app": "coinbase-wallet",
+    "flow": "onboarding",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-048",
+    "queryId": "UXB-047",
+    "app": "apple-wallet",
+    "flow": "setting-up",
+    "grade": 1,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-049",
+    "queryId": "UXB-047",
+    "app": "coinbase-wallet",
+    "flow": "setting-up",
+    "grade": 0,
+    "noFlows": "",
+    "notes": "No biometrics"
+  },
+  {
+    "id": "SPOT-050",
+    "queryId": "UXB-047",
+    "app": "brex",
+    "flow": "locking-a-card",
+    "grade": 0,
+    "noFlows": "",
+    "notes": "No biometrics"
+  },
+  {
+    "id": "SPOT-051",
+    "queryId": "UXB-047",
+    "app": "brex",
+    "flow": "add-to-apple-wallet",
+    "grade": 0,
+    "noFlows": "",
+    "notes": "No biometrics"
+  },
+  {
+    "id": "SPOT-052",
+    "queryId": "UXB-049",
+    "app": "arc-search",
+    "flow": "archiving",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-053",
+    "queryId": "UXB-049",
+    "app": "airtable",
+    "flow": "grouping-records",
+    "grade": 0,
+    "noFlows": "No Flows",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-054",
+    "queryId": "UXB-049",
+    "app": "dave",
+    "flow": "editing-profile",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-055",
+    "queryId": "UXB-049",
+    "app": "cred",
+    "flow": "editing-profile",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-056",
+    "queryId": "UXB-049",
+    "app": "venmo",
+    "flow": "editing-profile",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-057",
+    "queryId": "UXB-049",
+    "app": "craft",
+    "flow": "uploading-images",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-058",
+    "queryId": "UXB-049",
+    "app": "linear",
+    "flow": "adding-an-assignee",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-059",
+    "queryId": "UXB-049",
+    "app": "craft",
+    "flow": "grouping-entries",
+    "grade": 2,
+    "noFlows": "",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-060",
+    "queryId": "UXB-054",
+    "app": "h-and-m",
+    "flow": "product-detail",
+    "grade": 0,
+    "noFlows": "No Flows",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-061",
+    "queryId": "UXB-054",
+    "app": "h-and-m",
+    "flow": "sale-info",
+    "grade": 0,
+    "noFlows": "No Flows",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-062",
+    "queryId": "UXB-054",
+    "app": "h-and-m",
+    "flow": "view-collection",
+    "grade": 0,
+    "noFlows": "No Flows",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-063",
+    "queryId": "UXB-054",
+    "app": "h-and-m",
+    "flow": "size-guide",
+    "grade": 0,
+    "noFlows": "No Flows",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-064",
+    "queryId": "UXB-054",
+    "app": "h-and-m",
+    "flow": "product-filter",
+    "grade": 0,
+    "noFlows": "No Flows",
+    "notes": ""
+  },
+  {
+    "id": "SPOT-065",
+    "queryId": "UXB-054",
+    "app": "h-and-m",
+    "flow": "adding-an-item-to-favorites",
+    "grade": 0,
+    "noFlows": "No Flows",
+    "notes": ""
+  }
+]

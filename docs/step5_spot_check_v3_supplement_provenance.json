@@ -1,0 +1,234 @@
+[
+  {
+    "id": "SPOT-SUP-001",
+    "queryId": "UXB-036",
+    "queryText": "When to avoid conversational chatbot UI for high-stakes banking transactions",
+    "candidateApp": "google-pay",
+    "candidateFlow": "transferring-money",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-002",
+    "queryId": "UXB-036",
+    "queryText": "When to avoid conversational chatbot UI for high-stakes banking transactions",
+    "candidateApp": "cred",
+    "candidateFlow": "chatting-sending-messages",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-003",
+    "queryId": "UXB-037",
+    "queryText": "How to handle high cognitive load in multi-account balance overviews",
+    "candidateApp": "cash-app",
+    "candidateFlow": "adding-creating",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-004",
+    "queryId": "UXB-037",
+    "queryText": "How to handle high cognitive load in multi-account balance overviews",
+    "candidateApp": "dave",
+    "candidateFlow": "logging-tracking",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-005",
+    "queryId": "UXB-038",
+    "queryText": "Irreversible backend transaction confirmation blocking modal pattern",
+    "candidateApp": "brex",
+    "candidateFlow": "delete-a-receipt",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-006",
+    "queryId": "UXB-038",
+    "queryText": "Irreversible backend transaction confirmation blocking modal pattern",
+    "candidateApp": "cash-app",
+    "candidateFlow": "adding-creating",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-007",
+    "queryId": "UXB-040",
+    "queryText": "When to display full-page interstitial versus inline permission priming",
+    "candidateApp": "brex",
+    "candidateFlow": "brex-assistant",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-008",
+    "queryId": "UXB-040",
+    "queryText": "When to display full-page interstitial versus inline permission priming",
+    "candidateApp": "cash-app",
+    "candidateFlow": "adding-creating",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-009",
+    "queryId": "UXB-042",
+    "queryText": "Avoiding banner blindness in transactional receipt screens",
+    "candidateApp": "cash-app",
+    "candidateFlow": "transferring-money",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-010",
+    "queryId": "UXB-045",
+    "queryText": "Where not to use gamified scratch cards in financial apps",
+    "candidateApp": "cred",
+    "candidateFlow": "transferring-money",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-011",
+    "queryId": "UXB-045",
+    "queryText": "Where not to use gamified scratch cards in financial apps",
+    "candidateApp": "dave",
+    "candidateFlow": "transferring-money",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-012",
+    "queryId": "UXB-046",
+    "queryText": "Designing for low-bandwidth offline connectivity during audio identification",
+    "candidateApp": "google-pay",
+    "candidateFlow": "connecting-linking",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-013",
+    "queryId": "UXB-047",
+    "queryText": "When to enforce biometric re-authentication for sensitive wallet actions",
+    "candidateApp": "apple-wallet",
+    "candidateFlow": "managing-accounts",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-014",
+    "queryId": "UXB-047",
+    "queryText": "When to enforce biometric re-authentication for sensitive wallet actions",
+    "candidateApp": "oportun",
+    "candidateFlow": "editing-profile",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-015",
+    "queryId": "UXB-049",
+    "queryText": "When to use grouped stacked-lists instead of grid tiles for mobile settings",
+    "candidateApp": "apple-wallet",
+    "candidateFlow": "logging-tracking",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-016",
+    "queryId": "UXB-052",
+    "queryText": "Where to avoid using modal bottom sheets for complex multi-input forms",
+    "candidateApp": "brilliant",
+    "candidateFlow": "giving-feedbacks",
+    "sources": [
+      "Arm A0 (top 5)",
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-017",
+    "queryId": "UXB-052",
+    "queryText": "Where to avoid using modal bottom sheets for complex multi-input forms",
+    "candidateApp": "brex",
+    "candidateFlow": "reimbursement-reviewed",
+    "sources": [
+      "Arm A0 (top 5)",
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-018",
+    "queryId": "UXB-052",
+    "queryText": "Where to avoid using modal bottom sheets for complex multi-input forms",
+    "candidateApp": "linear",
+    "candidateFlow": "creating-a-label",
+    "sources": [
+      "Arm A0 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-019",
+    "queryId": "UXB-052",
+    "queryText": "Where to avoid using modal bottom sheets for complex multi-input forms",
+    "candidateApp": "craft",
+    "candidateFlow": "adding-a-row",
+    "sources": [
+      "Arm A0 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-020",
+    "queryId": "UXB-052",
+    "queryText": "Where to avoid using modal bottom sheets for complex multi-input forms",
+    "candidateApp": "craft",
+    "candidateFlow": "editing-cell-formatting-styles",
+    "sources": [
+      "Arm A0 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-021",
+    "queryId": "UXB-052",
+    "queryText": "Where to avoid using modal bottom sheets for complex multi-input forms",
+    "candidateApp": "craft",
+    "candidateFlow": "editing-a-backdrop",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-022",
+    "queryId": "UXB-052",
+    "queryText": "Where to avoid using modal bottom sheets for complex multi-input forms",
+    "candidateApp": "craft",
+    "candidateFlow": "adding-a-smart-link",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  },
+  {
+    "id": "SPOT-SUP-023",
+    "queryId": "UXB-052",
+    "queryText": "Where to avoid using modal bottom sheets for complex multi-input forms",
+    "candidateApp": "craft",
+    "candidateFlow": "changing-a-code-block-theme",
+    "sources": [
+      "Variant 3 (top 5)"
+    ]
+  }
+]

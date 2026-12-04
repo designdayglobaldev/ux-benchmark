@@ -3,6 +3,7 @@ import { Maximize2, X, Sparkles, CheckCircle2, ChevronRight, ExternalLink } from
 import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { MarkdownWithCitations } from "@/components/ai-elements/markdown-with-citations";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { InteractiveFlowModal } from "@/components/InteractiveFlowModal";
 import {
@@ -19,7 +20,7 @@ export function TextBlock({ content }: { content: string }) {
   if (!content) return null;
   return (
     <div className="prose prose-invert max-w-none text-[#D6D6D6] text-[14px] sm:text-[15px] leading-[26px] prose-p:my-2 prose-strong:text-white prose-strong:font-semibold prose-headings:text-white prose-headings:font-medium prose-ul:my-2 prose-li:my-1">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+      <MarkdownWithCitations content={content} />
     </div>
   );
 }
@@ -43,7 +44,9 @@ export function InsightCard({
         {points.map((pt, i) => (
           <li key={i} className="flex items-start gap-2.5 text-[13px] text-[#B8B8B8] leading-relaxed">
             <CheckCircle2 size={14} className="text-[#36D399] shrink-0 mt-0.5" />
-            <span>{pt}</span>
+            <div className="flex-1">
+              <MarkdownWithCitations content={pt} />
+            </div>
           </li>
         ))}
       </ul>

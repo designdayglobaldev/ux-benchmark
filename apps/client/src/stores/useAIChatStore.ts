@@ -387,9 +387,9 @@ export const useAIChatStore = create<AIChatState>()(
           const prefix = getApiPrefix();
           const clientMessageId = crypto.randomUUID();
           const isCognitiveEnabled =
-            typeof window !== "undefined" &&
-            (window.localStorage.getItem("ENABLE_COGNITIVE_AI") === "true" ||
-              window.location.search.includes("cognitive=true"));
+            typeof window === "undefined" ||
+            (window.localStorage.getItem("ENABLE_COGNITIVE_AI") !== "false" &&
+              !window.location.search.includes("cognitive=false"));
 
           // Attach Authorization Bearer token from Supabase session if available
           let authHeader = "";
@@ -704,9 +704,9 @@ export const useAIChatStore = create<AIChatState>()(
           const prefix = getApiPrefix();
           const clientMessageId = crypto.randomUUID();
           const isCognitiveEnabled =
-            typeof window !== "undefined" &&
-            (window.localStorage.getItem("ENABLE_COGNITIVE_AI") === "true" ||
-              window.location.search.includes("cognitive=true"));
+            typeof window === "undefined" ||
+            (window.localStorage.getItem("ENABLE_COGNITIVE_AI") !== "false" &&
+              !window.location.search.includes("cognitive=false"));
 
           const historyPayload = currentTurns.map((t) => ({
             role: t.role,

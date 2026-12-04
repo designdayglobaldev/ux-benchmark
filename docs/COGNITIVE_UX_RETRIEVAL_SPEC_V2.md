@@ -464,13 +464,23 @@ This plan supersedes the phase order in Section 9 for the remaining gates. It sh
 | **10** | 4 | Held-out check on the 40 designer queries by pooled grading, Variant 3 vs A0, post-launch. | Designer | 5 hours | Step 9 | Result logged. |
 | **11** | 3 | Mark the graph and step roles deferred (not built). | Engineer & Designer | 0 days | None | Status recorded as deferred. |
 
-### Gate Rules
-- **Gate 1 Pass Rule:** On the test split's 51 in-domain queries, compare Variant 3 with A0 by paired bootstrap ($B=10,000$):
-  - **Pass:** The overall difference is above zero with the 95% bootstrap interval strictly above zero ($\text{CI}_{\text{lower}} > 0$), and no intent's interval lies entirely below zero.
-  - **Conditional Pass (Ship behind feature flag with monitoring):** The point estimate is above zero ($\Delta > 0$), the lower end of the interval is above $-0.02$, and the Step 5 spot-check agrees ($\text{nDCG@5}_{\text{Variant3}} \ge \text{nDCG@5}_{A0}$).
+### Gate Rules & Amendments (Committed Before Test Run)
+
+#### The Five Gate 1 Invariants & Commitments
+1. **Decision Metric & Label Immutability:** The decision metric is fixed to **nDCG@10 on the test split's 51 in-domain queries**, evaluated strictly against the target labels at the dataset SHA-256 hash recorded at Step 4 sign-off. Absolutely no label edits or modifications are permitted after sign-off.
+2. **Pre-Committed Test Removal Rule:** A test query may be removed if and only if its target flow does not exist anywhere in the library. All exclusions must be recorded and signed off by the human verifier *before* any test results or predictions are inspected. Both the full test set ($n=60$) and the verified test set ($n=51$) must be reported side-by-side; if the verdicts disagree, the lower verdict is taken.
+3. **Spot-Check Binding Authority for Full Pass:** The Step 5 human spot-check counts for a **full pass as well as a conditional pass**. Even if test split bootstrap passes, if the blind human graders contradict the improvement ($\text{nDCG@5}_{\text{Variant3}} < \text{nDCG@5}_{A0}$), the pipeline does not ship and stays on A0.
+4. **Spot-Check Query Selection by Candidate Set Divergence:** The 10 spot-check situational queries must be selected by **retrieval set divergence** (Jaccard distance: $|A0 \cup V3| - |A0 \cap V3|$ between the candidate sets of A0 and Variant 3), *not* by where Variant 3 gained the most nDCG. This prevents evaluation bias towards Variant 3's biggest winners.
+5. **Production Parity Test:** The test run must execute directly through the production service code path (`CognitiveSearchEngine.search` with feature flag enabled), not an isolated evaluation script. To qualify for the test run, the production engine must pass an offline parity test first: reproducing identical top-10 candidate sets on $\ge 95\%$ of development queries.
+
+#### Gate Criteria Definition
+- **Gate 1 Pass Rule:** On the test split's in-domain queries, compare Variant 3 with A0 by paired bootstrap ($B=10,000$):
+  - **Pass:** The overall difference is above zero with the 95% bootstrap interval strictly above zero ($\text{CI}_{\text{lower}} > 0$), no intent's interval lies entirely below zero, and the Step 5 spot check agrees ($\text{nDCG@5}_{\text{Variant3}} \ge \text{nDCG@5}_{A0}$).
+  - **Conditional Pass (Ship behind feature flag with monitoring):** The point estimate is above zero ($\Delta > 0$), the lower end of the interval is above $-0.02$, and the Step 5 spot check agrees ($\text{nDCG@5}_{\text{Variant3}} \ge \text{nDCG@5}_{A0}$).
   - **Fail:** Otherwise; pipeline stays on Arm A0.
 - **Gate 2:** Passed when calibration error and abstention precision and recall are reported against a precision target agreed before the run.
 - **Gate 3:** Deferred (not passed).
 - **Gate 4:** Passed when the test result for the frozen version is recorded once, the flag and A0 fallback work, logging includes ranks, and the canary is configured.
+
 
 

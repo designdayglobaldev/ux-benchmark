@@ -1,0 +1,1136 @@
+{
+  "generatedAt": "2026-12-01T12:49:05.167Z",
+  "datasetPath": "docs/UX_BENCH_V2_RECONCILED.json",
+  "datasetSha256": "e2b9f36a3a491e81778806453324f92edb4931c439aa8d5a743fb05608a8725f",
+  "weight": 0.05,
+  "testInDomainCount": 51,
+  "meanA0": 0.3185642420889123,
+  "meanV3": 0.2719458573508647,
+  "overallBootstrap": {
+    "meanDelta": -0.046618384738047663,
+    "ci95": [
+      -0.11824418442061765,
+      0.02677839857031942
+    ],
+    "pVal": 0.8998
+  },
+  "byIntent": {
+    "flow": {
+      "n": 14,
+      "meanA0": 0.5765359341156424,
+      "meanV3": 0.5583637279709116,
+      "meanDelta": -0.01817220614473084,
+      "ci95": [
+        -0.19496950101358917,
+        0.18542483465727236
+      ],
+      "pVal": 0.5945
+    },
+    "situational": {
+      "n": 14,
+      "meanA0": 0.08751121654375549,
+      "meanV3": 0.0631871450525319,
+      "meanDelta": -0.024324071491223596,
+      "ci95": [
+        -0.15132952138793043,
+        0.09119061648406791
+      ],
+      "pVal": 0.6441
+    },
+    "component": {
+      "n": 12,
+      "meanA0": 0.11051955476071333,
+      "meanV3": 0.06885288809404666,
+      "meanDelta": -0.041666666666666664,
+      "ci95": [
+        -0.125,
+        0
+      ],
+      "pVal": 1
+    },
+    "compare": {
+      "n": 11,
+      "meanA0": 0.5112619618340359,
+      "meanV3": 0.39466289503975704,
+      "meanDelta": -0.11659906679427899,
+      "ci95": [
+        -0.2672753451523611,
+        0.03342985122914943
+      ],
+      "pVal": 0.9333
+    }
+  },
+  "rows": [
+    {
+      "id": "UXB-022",
+      "intent": "flow",
+      "a0Ndcg10": 0.52129602861432,
+      "v3Ndcg10": 0.4114350473367146,
+      "delta": -0.10986098127760541,
+      "a0Top5": [
+        "brex:switch-limit",
+        "brex:requesting-new-spend-limit",
+        "brex:request-a-limit-increase",
+        "brex:available-limit",
+        "craft:adding-a-smart-link"
+      ],
+      "v3Top5": [
+        "brex:switch-limit",
+        "brex:request-a-limit-increase",
+        "brex:assigning-a-new-limit",
+        "brex:available-limit",
+        "brex:requesting-new-spend-limit"
+      ]
+    },
+    {
+      "id": "UXB-023",
+      "intent": "flow",
+      "a0Ndcg10": 0.6590018048024133,
+      "v3Ndcg10": 0.41292402253795163,
+      "delta": -0.2460777822644617,
+      "a0Top5": [
+        "spotify:top-songs",
+        "spotify:wrapped",
+        "spotify:home",
+        "shazam:listening-to-audio",
+        "shazam:searching-finding"
+      ],
+      "v3Top5": [
+        "spotify:top-songs",
+        "shazam:favoriting-pinning",
+        "shazam:listening-to-audio",
+        "spotify:home",
+        "mubi-go:changing-location"
+      ]
+    },
+    {
+      "id": "UXB-024",
+      "intent": "flow",
+      "a0Ndcg10": 1,
+      "v3Ndcg10": 1,
+      "delta": 0,
+      "a0Top5": [
+        "craft:editing-text-formatting-styles",
+        "linear:editing-text-formatting",
+        "craft:adding-a-toggle-header",
+        "lemon8:settings",
+        "airtable:editing-a-record-note-field"
+      ],
+      "v3Top5": [
+        "craft:editing-text-formatting-styles",
+        "linear:editing-text-formatting",
+        "craft:editing-a-text-color-table",
+        "craft:adding-a-separator-page-break",
+        "craft:marking-a-reminder-as-resolved"
+      ]
+    },
+    {
+      "id": "UXB-025",
+      "intent": "flow",
+      "a0Ndcg10": 0.944847956559586,
+      "v3Ndcg10": 0.6590018048024133,
+      "delta": -0.28584615175717265,
+      "a0Top5": [
+        "figma:adding-a-comment",
+        "figma:replying-to-a-comment",
+        "figma:resolving-a-comment",
+        "figma:reacting-to-a-comment",
+        "figma:activity"
+      ],
+      "v3Top5": [
+        "figma:replying-to-a-comment",
+        "figma:adding-a-comment",
+        "figma:reacting-to-a-comment",
+        "figma:resolving-a-comment",
+        "figma:activity"
+      ]
+    },
+    {
+      "id": "UXB-026",
+      "intent": "flow",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 1,
+      "delta": 1,
+      "a0Top5": [
+        "wealthfront:onboarding",
+        "cash-app:adding-creating",
+        "dave:creating-account",
+        "oportun:setting-up",
+        "dave:setting-up"
+      ],
+      "v3Top5": [
+        "dave:adding-creating",
+        "venmo:setting-up",
+        "venmo:transferring-money",
+        "dave:connecting-linking",
+        "cred:transferring-money"
+      ]
+    },
+    {
+      "id": "UXB-027",
+      "intent": "flow",
+      "a0Ndcg10": 0.6278397607958708,
+      "v3Ndcg10": 0.9639404333166532,
+      "delta": 0.33610067252078246,
+      "a0Top5": [
+        "arc-search:editing-updating",
+        "arc-search:searching-finding",
+        "arc-search:onboarding",
+        "arc-search:showing-hiding",
+        "arc-search:enabling-disabling"
+      ],
+      "v3Top5": [
+        "arc-search:searching-finding",
+        "coinbase-wallet:searching-finding",
+        "arc-search:enabling-disabling",
+        "arc-search:editing-updating",
+        "arc-search:switching-view"
+      ]
+    },
+    {
+      "id": "UXB-028",
+      "intent": "flow",
+      "a0Ndcg10": 0.4306765580733931,
+      "v3Ndcg10": 0.4306765580733931,
+      "delta": 0,
+      "a0Top5": [
+        "brilliant:onboarding",
+        "airtable:onboarding",
+        "brilliant:selecting-a-learning-path",
+        "brilliant:completing-a-lesson-data",
+        "brilliant:saving-a-streak-image"
+      ],
+      "v3Top5": [
+        "brilliant:onboarding",
+        "airtable:onboarding",
+        "brilliant:completing-a-lesson-math",
+        "brilliant:completing-a-lesson-data",
+        "brilliant:explanation"
+      ]
+    },
+    {
+      "id": "UXB-029",
+      "intent": "flow",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "h-and-m:size-guide",
+        "h-and-m:product-filter",
+        "h-and-m:view-products-in-h-m",
+        "h-and-m:filtering-products-price-range",
+        "h-and-m:sorting-products"
+      ],
+      "v3Top5": [
+        "h-and-m:size-guide",
+        "h-and-m:product-filter",
+        "google-pay:purchasing-ordering",
+        "h-and-m:searching-h-m-text-input",
+        "paypal:setting-up"
+      ]
+    },
+    {
+      "id": "UXB-030",
+      "intent": "flow",
+      "a0Ndcg10": 0.8262346571285599,
+      "v3Ndcg10": 0.0829071384176138,
+      "delta": -0.7433275187109462,
+      "a0Top5": [
+        "coinbase-wallet:transferring-money",
+        "venmo:transferring-money",
+        "venmo:purchasing-ordering",
+        "coinbase-wallet:post-onboarding",
+        "coinbase-wallet:setting-up"
+      ],
+      "v3Top5": [
+        "wealthfront:transferring-money",
+        "coinbase-wallet:uploading-downloading",
+        "coinbase-wallet:starting-completing",
+        "coinbase-wallet:searching-finding",
+        "cash-app:dashboard"
+      ]
+    },
+    {
+      "id": "UXB-031",
+      "intent": "flow",
+      "a0Ndcg10": 0.6309297535714574,
+      "v3Ndcg10": 0.5,
+      "delta": -0.13092975357145742,
+      "a0Top5": [
+        "linear:creating-an-issue",
+        "linear:filtering-inbox",
+        "linear:adding-an-assignee",
+        "linear:selecting-a-status",
+        "linear:snoozing-notifications"
+      ],
+      "v3Top5": [
+        "linear:creating-an-issue",
+        "craft:filtering-entries",
+        "linear:filtering-inbox",
+        "brex:switch-limit",
+        "linear:issue-detail-inbox"
+      ]
+    },
+    {
+      "id": "UXB-032",
+      "intent": "flow",
+      "a0Ndcg10": 0.4306765580733931,
+      "v3Ndcg10": 0.3562071871080222,
+      "delta": -0.07446937096537093,
+      "a0Top5": [
+        "google-pay:transferring-money",
+        "venmo:inviting-teammates-friends",
+        "venmo:dashboard",
+        "venmo:transferring-money",
+        "venmo:requesting"
+      ],
+      "v3Top5": [
+        "google-pay:transferring-money",
+        "brex:itemize-expense",
+        "google-pay:chatting-sending-messages",
+        "cash-app:transferring-money",
+        "cred:transferring-money"
+      ]
+    },
+    {
+      "id": "UXB-033",
+      "intent": "flow",
+      "a0Ndcg10": 1,
+      "v3Ndcg10": 1,
+      "delta": 0,
+      "a0Top5": [
+        "airtable:managing-collaborators",
+        "flighty:inviting-teammates-friends",
+        "linear:onboarding",
+        "figma:resolving-a-comment",
+        "figma:adding-a-comment"
+      ],
+      "v3Top5": [
+        "airtable:managing-collaborators",
+        "flighty:inviting-teammates-friends",
+        "brex:requesting-new-spend-limit",
+        "spotify:turning-on-auto-invite",
+        "airtable:editing-base"
+      ]
+    },
+    {
+      "id": "UXB-034",
+      "intent": "flow",
+      "a0Ndcg10": 1,
+      "v3Ndcg10": 1,
+      "delta": 0,
+      "a0Top5": [
+        "google-pay:redeeming",
+        "cred:redeeming",
+        "cred:searching-finding",
+        "brilliant:setting-a-streak-goal",
+        "brex:turn-on-sound"
+      ],
+      "v3Top5": [
+        "cred:redeeming",
+        "google-pay:redeeming",
+        "cred:adding-to-cart-bag",
+        "cred:transferring-money",
+        "apple-wallet:redeeming"
+      ]
+    },
+    {
+      "id": "UXB-035",
+      "intent": "flow",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "apple-wallet:inviting-teammates-friends",
+        "apple-wallet:logging-tracking",
+        "brex:adding-an-external-attendee",
+        "brex:requesting-new-spend-limit",
+        "brex:assigning-a-new-limit"
+      ],
+      "v3Top5": [
+        "google-pay:transferring-money",
+        "brex:itemize-expense",
+        "apple-wallet:inviting-teammates-friends",
+        "venmo:setting-up",
+        "dave:adding-creating"
+      ]
+    },
+    {
+      "id": "UXB-057",
+      "intent": "situational",
+      "a0Ndcg10": 0.10654373218155079,
+      "v3Ndcg10": 0.35583989829307827,
+      "delta": 0.2492961661115275,
+      "a0Top5": [
+        "coinbase-wallet:scanning",
+        "venmo:scanning",
+        "coinbase-wallet:transferring-money",
+        "shazam:scanning",
+        "cash-app:transferring-money"
+      ],
+      "v3Top5": [
+        "google-pay:transferring-money",
+        "brex:request-reimbursement",
+        "coinbase-wallet:scanning",
+        "cred:transferring-money",
+        "craft:scanning-a-document"
+      ]
+    },
+    {
+      "id": "UXB-058",
+      "intent": "situational",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "brex:adding-an-alert",
+        "venmo:purchasing-ordering",
+        "cash-app:purchasing-ordering",
+        "cleo:chatting-sending-messages",
+        "brex:eta-information"
+      ],
+      "v3Top5": [
+        "google-pay:transferring-money",
+        "cred:chatting-sending-messages",
+        "dave:adding-creating",
+        "brex:chatting-with-support",
+        "coinbase-wallet:transferring-money"
+      ]
+    },
+    {
+      "id": "UXB-059",
+      "intent": "situational",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "wealthfront:deleting-removing",
+        "wealthfront:transferring-money",
+        "oportun:transferring-money",
+        "dave:adding-creating",
+        "venmo:transferring-money"
+      ],
+      "v3Top5": [
+        "wealthfront:transferring-money",
+        "oportun:transferring-money",
+        "venmo:transferring-money",
+        "wealthfront:deleting-removing",
+        "dave:adding-creating"
+      ]
+    },
+    {
+      "id": "UXB-060",
+      "intent": "situational",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0.09810357436897517,
+      "delta": 0.09810357436897517,
+      "a0Top5": [
+        "figma:renaming-file",
+        "craft:scanning-a-document-live-text",
+        "craft:updating-a-whiteboard-background",
+        "figma:turning-on-hotspot-hints",
+        "figma:resolving-a-comment"
+      ],
+      "v3Top5": [
+        "craft:adding-a-reaction",
+        "airtable:show-activity",
+        "craft:commenting-on-a-text-block",
+        "airtable:managing-collaborators",
+        "craft:deleting-a-comment"
+      ]
+    },
+    {
+      "id": "UXB-061",
+      "intent": "situational",
+      "a0Ndcg10": 0.11861329943102608,
+      "v3Ndcg10": 0,
+      "delta": -0.11861329943102608,
+      "a0Top5": [
+        "arc-search:enabling-disabling",
+        "arc-search:selecting-choosing",
+        "arc-search:switching-view",
+        "shazam:searching-finding",
+        "figma:browse-figjam-resources"
+      ],
+      "v3Top5": [
+        "cash-app:dashboard",
+        "brex:request-mileage",
+        "cred:transferring-money",
+        "google-pay:connecting-linking",
+        "revolut:post-onboarding"
+      ]
+    },
+    {
+      "id": "UXB-062",
+      "intent": "situational",
+      "a0Ndcg10": 0.5,
+      "v3Ndcg10": 0,
+      "delta": -0.5,
+      "a0Top5": [
+        "revolut:onboarding",
+        "cred:connecting-linking",
+        "revolut:post-onboarding",
+        "brilliant:deleting-account",
+        "cash-app:managing-accounts"
+      ],
+      "v3Top5": [
+        "venmo:purchasing-ordering",
+        "cred:logging-tracking",
+        "oportun:editing-profile",
+        "venmo:setting-up",
+        "dave:creating-account"
+      ]
+    },
+    {
+      "id": "UXB-063",
+      "intent": "situational",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "flighty:searching-finding",
+        "cred:purchasing-ordering",
+        "shazam:filtering-sorting",
+        "shazam:searching-finding",
+        "linear:creating-an-issue"
+      ],
+      "v3Top5": [
+        "cash-app:searching-finding",
+        "figma:searching-for-a-figjam-file",
+        "coinbase-wallet:post-onboarding",
+        "loom:home",
+        "loom:search"
+      ]
+    },
+    {
+      "id": "UXB-064",
+      "intent": "situational",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "brex:change-address",
+        "paypal:setting-up",
+        "paypal:transferring-money",
+        "cred:adding-to-cart-bag",
+        "cred:editing-profile"
+      ],
+      "v3Top5": [
+        "brex:change-address",
+        "google-pay:connecting-linking",
+        "brex:connecting-a-bank-account",
+        "cash-app:setting-up",
+        "apple-wallet:editing-updating"
+      ]
+    },
+    {
+      "id": "UXB-065",
+      "intent": "situational",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "cleo:chatting-sending-messages",
+        "venmo:transferring-money",
+        "craft:marking-a-reminder-as-resolved",
+        "apple-wallet:setting-up",
+        "dave:cancelling-subscription"
+      ],
+      "v3Top5": [
+        "cleo:reviewing-rating",
+        "cred:logging-tracking",
+        "apple-wallet:filtering-sorting",
+        "cash-app:setting-up",
+        "cred:redeeming"
+      ]
+    },
+    {
+      "id": "UXB-066",
+      "intent": "situational",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "brilliant:changing-password",
+        "paypal:onboarding",
+        "family:onboarding",
+        "oportun:editing-profile",
+        "cred:connecting-linking"
+      ],
+      "v3Top5": [
+        "spotify:onboarding",
+        "venmo:setting-up",
+        "oportun:onboarding",
+        "brilliant:changing-password",
+        "paypal:onboarding"
+      ]
+    },
+    {
+      "id": "UXB-067",
+      "intent": "situational",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "craft:filtering-entries",
+        "airtable:filtering-records",
+        "airtable:editing-a-record-number-field",
+        "airtable:copying-record-url",
+        "craft:grouping-entries"
+      ],
+      "v3Top5": [
+        "craft:filtering-entries",
+        "craft:adding-a-formula",
+        "cred:editing-profile",
+        "airtable:filtering-records",
+        "brilliant:completing-a-lesson-math"
+      ]
+    },
+    {
+      "id": "UXB-068",
+      "intent": "situational",
+      "a0Ndcg10": 0.5,
+      "v3Ndcg10": 0,
+      "delta": -0.5,
+      "a0Top5": [
+        "brex:request-reimbursement",
+        "brex:adding-a-receipt",
+        "cred:transferring-money",
+        "venmo:scanning",
+        "coinbase-wallet:scanning"
+      ],
+      "v3Top5": [
+        "brex:request-reimbursement",
+        "google-pay:connecting-linking",
+        "google-pay:transferring-money",
+        "brex:adding-a-receipt",
+        "coinbase-wallet:transferring-money"
+      ]
+    },
+    {
+      "id": "UXB-069",
+      "intent": "situational",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "cleo:chatting-sending-messages",
+        "cleo:reviewing-rating",
+        "arc-search:enabling-disabling",
+        "figma:view-prototype",
+        "craft:get-started-with-craft"
+      ],
+      "v3Top5": [
+        "cleo:chatting-sending-messages",
+        "cleo:reviewing-rating",
+        "craft:get-started-with-craft",
+        "linear:adding-labels",
+        "figma:view-prototype"
+      ]
+    },
+    {
+      "id": "UXB-070",
+      "intent": "situational",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0.4306765580733931,
+      "delta": 0.4306765580733931,
+      "a0Top5": [
+        "cleo:reviewing-rating",
+        "brex:locking-a-card",
+        "brilliant:saving-a-streak-image",
+        "brex:creating-a-new-virtual-card",
+        "brex:showing-card-details"
+      ],
+      "v3Top5": [
+        "cleo:reviewing-rating",
+        "cred:redeeming",
+        "brex:creating-a-new-virtual-card",
+        "brilliant:setting-a-streak-goal",
+        "brex:add-to-apple-wallet"
+      ]
+    },
+    {
+      "id": "UXB-089",
+      "intent": "component",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "linear:onboarding",
+        "figma:turning-on-hotspot-hints",
+        "craft:adding-a-template",
+        "figma:prototype-menu-options",
+        "craft:changing-a-code-block-theme"
+      ],
+      "v3Top5": [
+        "craft:adding-a-page",
+        "craft:uploading-images",
+        "craft:editing-cell-formatting-styles",
+        "craft:scanning-a-document",
+        "linear:mentioning-a-user"
+      ]
+    },
+    {
+      "id": "UXB-090",
+      "intent": "component",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "figma:prototype-menu-options",
+        "figma:figjam-file-options",
+        "craft:adding-a-template",
+        "figma:turning-on-hotspot-hints",
+        "craft:moving-a-document"
+      ],
+      "v3Top5": [
+        "airtable:copying-record-url",
+        "craft:adding-a-page",
+        "google-pay:chatting-sending-messages",
+        "craft:adding-a-smart-link",
+        "craft:adding-a-row"
+      ]
+    },
+    {
+      "id": "UXB-091",
+      "intent": "component",
+      "a0Ndcg10": 0.8262346571285599,
+      "v3Ndcg10": 0.8262346571285599,
+      "delta": 0,
+      "a0Top5": [
+        "linear:adding-a-list-checkbox",
+        "linear:adding-labels",
+        "linear:creating-a-label",
+        "brex:tasks",
+        "linear:filtering-inbox"
+      ],
+      "v3Top5": [
+        "linear:adding-a-list-checkbox",
+        "lemon8:reporting-a-story",
+        "brex:requesting-new-spend-limit",
+        "linear:moving-an-issue-to-a-project",
+        "wealthfront:setting-up"
+      ]
+    },
+    {
+      "id": "UXB-092",
+      "intent": "component",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "figma:activity",
+        "linear:issue-detail-inbox",
+        "loom:notifications",
+        "linear:filtering-inbox",
+        "lemon8:following-a-user-notifications"
+      ],
+      "v3Top5": [
+        "linear:issue-detail-inbox",
+        "figma:activity",
+        "cred:logging-tracking",
+        "venmo:searching-finding",
+        "brilliant:saving-a-streak-image"
+      ]
+    },
+    {
+      "id": "UXB-093",
+      "intent": "component",
+      "a0Ndcg10": 0.5,
+      "v3Ndcg10": 0,
+      "delta": -0.5,
+      "a0Top5": [
+        "arc-search:searching-finding",
+        "arc-search:deleting-removing",
+        "shazam:searching-finding",
+        "h-and-m:searching-h-m-text-input",
+        "brex:request-mileage"
+      ],
+      "v3Top5": [
+        "arc-search:searching-finding",
+        "cash-app:searching-finding",
+        "venmo:searching-finding",
+        "shazam:filtering-sorting",
+        "revolut:post-onboarding"
+      ]
+    },
+    {
+      "id": "UXB-094",
+      "intent": "component",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "figma:activity",
+        "linear:filtering-inbox",
+        "linear:onboarding",
+        "figma:turning-on-hotspot-hints",
+        "arc-search:selecting-choosing"
+      ],
+      "v3Top5": [
+        "loom:library",
+        "craft:editing-a-font-style",
+        "loom:video-detail",
+        "lemon8:creating-a-post",
+        "figma:following-another-user-s-action"
+      ]
+    },
+    {
+      "id": "UXB-095",
+      "intent": "component",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "airtable:grouping-records",
+        "airtable:show-activity",
+        "airtable:record-options",
+        "airtable:deleting-a-field",
+        "craft:hiding-a-field"
+      ],
+      "v3Top5": [
+        "airtable:grouping-records",
+        "airtable:show-activity",
+        "airtable:record-options",
+        "airtable:deleting-a-field",
+        "arc-search:deleting-removing"
+      ]
+    },
+    {
+      "id": "UXB-096",
+      "intent": "component",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "brex:giving-feedbacks",
+        "figma:replying-to-a-comment",
+        "cleo:reviewing-rating",
+        "figma:reacting-to-a-comment",
+        "craft:commenting-on-a-text-block"
+      ],
+      "v3Top5": [
+        "brex:giving-feedbacks",
+        "loom:video-detail",
+        "brex:add-a-comment",
+        "loom:commenting-on-the-video",
+        "craft:commenting-on-a-text-block"
+      ]
+    },
+    {
+      "id": "UXB-097",
+      "intent": "component",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "figma:figjam-file-options",
+        "shazam:scheduling",
+        "figma:deleting-a-comment",
+        "figma:reacting-to-a-comment",
+        "airtable:show-activity"
+      ],
+      "v3Top5": [
+        "craft:moving-a-document",
+        "google-pay:chatting-sending-messages",
+        "airtable:copying-record-url",
+        "craft:grouping-entries",
+        "apple-wallet:logging-tracking"
+      ]
+    },
+    {
+      "id": "UXB-098",
+      "intent": "component",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "craft:onboarding",
+        "flighty:searching-finding",
+        "brex:notifications-settings",
+        "lemon8:onboarding",
+        "craft:adding-a-cover-picture"
+      ],
+      "v3Top5": [
+        "craft:onboarding",
+        "brex:notifications-settings",
+        "cred:transferring-money",
+        "flighty:searching-finding",
+        "figma:view-a-figjam-file"
+      ]
+    },
+    {
+      "id": "UXB-099",
+      "intent": "component",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "shazam:listening-to-audio",
+        "shazam:recording-audio-video",
+        "shazam:searching-finding",
+        "shazam:watching-video",
+        "mubi-go:watching-a-trailer"
+      ],
+      "v3Top5": [
+        "shazam:listening-to-audio",
+        "lemon8:creating-a-post",
+        "arc-search:searching-finding",
+        "arc-search:showing-hiding",
+        "loom:commenting-on-the-video"
+      ]
+    },
+    {
+      "id": "UXB-100",
+      "intent": "component",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "loom:picture-in-picture-mode",
+        "figma:view-a-figjam-file",
+        "figma:view-a-figma-file",
+        "shazam:searching-finding",
+        "figma:adding-a-comment"
+      ],
+      "v3Top5": [
+        "shazam:searching-finding",
+        "loom:picture-in-picture-mode",
+        "shazam:watching-video",
+        "shazam:listening-to-audio",
+        "figma:team-project"
+      ]
+    },
+    {
+      "id": "UXB-118",
+      "intent": "compare",
+      "a0Ndcg10": 0.1934264036172708,
+      "v3Ndcg10": 0,
+      "delta": -0.1934264036172708,
+      "a0Top5": [
+        "craft:moving-a-document",
+        "figma:search",
+        "craft:adding-a-page",
+        "craft:grouping-entries",
+        "figma:searching-for-a-figjam-file"
+      ],
+      "v3Top5": [
+        "brilliant:completing-a-lesson-data",
+        "brilliant:setting-a-streak-goal",
+        "craft:scanning-a-document-live-text",
+        "venmo:searching-finding",
+        "craft:creating-a-page-grouping"
+      ]
+    },
+    {
+      "id": "UXB-119",
+      "intent": "compare",
+      "a0Ndcg10": 0.4556051495874604,
+      "v3Ndcg10": 0.4556051495874604,
+      "delta": 0,
+      "a0Top5": [
+        "dave:giving-feedbacks",
+        "dave:chatting-sending-messages",
+        "dave:searching-finding",
+        "dave:adding-creating",
+        "dave:setting-up"
+      ],
+      "v3Top5": [
+        "dave:giving-feedbacks",
+        "dave:chatting-sending-messages",
+        "dave:searching-finding",
+        "dave:adding-creating",
+        "dave:setting-up"
+      ]
+    },
+    {
+      "id": "UXB-120",
+      "intent": "compare",
+      "a0Ndcg10": 0.44130740935663865,
+      "v3Ndcg10": 0.23719771276929622,
+      "delta": -0.20410969658734243,
+      "a0Top5": [
+        "flighty:sharing",
+        "flighty:editing-updating",
+        "flighty:inviting-teammates-friends",
+        "flighty:searching-finding",
+        "flighty:enabling-disabling"
+      ],
+      "v3Top5": [
+        "flighty:sharing",
+        "google-pay:booking-reserving",
+        "flighty:editing-updating",
+        "flighty:inviting-teammates-friends",
+        "flighty:searching-finding"
+      ]
+    },
+    {
+      "id": "UXB-121",
+      "intent": "compare",
+      "a0Ndcg10": 0.8315546295836226,
+      "v3Ndcg10": 0.6131471927654584,
+      "delta": -0.2184074368181642,
+      "a0Top5": [
+        "h-and-m:product-filter",
+        "h-and-m:filtering-products-price-range",
+        "h-and-m:sorting-products",
+        "h-and-m:view-products-in-h-m",
+        "h-and-m:searching-h-m-text-input"
+      ],
+      "v3Top5": [
+        "h-and-m:product-filter",
+        "h-and-m:filtering-products-price-range",
+        "h-and-m:sorting-products",
+        "h-and-m:searching-h-m-text-input",
+        "h-and-m:view-products-in-h-m"
+      ]
+    },
+    {
+      "id": "UXB-122",
+      "intent": "compare",
+      "a0Ndcg10": 0.4476437490851405,
+      "v3Ndcg10": 0.58688267143572,
+      "delta": 0.13923892235057955,
+      "a0Top5": [
+        "mubi-go:screening-detail",
+        "mubi-go:logging-in",
+        "mubi-go:creating-an-account",
+        "mubi-go:home",
+        "brilliant:subscribing-to-brilliant"
+      ],
+      "v3Top5": [
+        "mubi-go:screening-detail",
+        "google-pay:booking-reserving",
+        "mubi-go:home",
+        "mubi-go:logging-in",
+        "mubi-go:creating-an-account"
+      ]
+    },
+    {
+      "id": "UXB-123",
+      "intent": "compare",
+      "a0Ndcg10": 1,
+      "v3Ndcg10": 0.6309297535714574,
+      "delta": -0.3690702464285426,
+      "a0Top5": [
+        "loom:commenting-on-the-video",
+        "loom:replying-to-thread",
+        "loom:video-detail",
+        "loom:picture-in-picture-mode",
+        "loom:downloading-a-video"
+      ],
+      "v3Top5": [
+        "loom:replying-to-thread",
+        "loom:commenting-on-the-video",
+        "loom:video-detail",
+        "loom:downloading-a-video",
+        "loom:picture-in-picture-mode"
+      ]
+    },
+    {
+      "id": "UXB-124",
+      "intent": "compare",
+      "a0Ndcg10": 0,
+      "v3Ndcg10": 0,
+      "delta": 0,
+      "a0Top5": [
+        "craft:adding-a-formula",
+        "airtable:filtering-records",
+        "airtable:grouping-records",
+        "airtable:editing-a-record-number-field",
+        "airtable:fields-tutorial"
+      ],
+      "v3Top5": [
+        "craft:grouping-entries",
+        "craft:adding-an-entry",
+        "brilliant:completing-a-lesson-math",
+        "craft:filtering-entries",
+        "craft:hiding-a-field"
+      ]
+    },
+    {
+      "id": "UXB-125",
+      "intent": "compare",
+      "a0Ndcg10": 1,
+      "v3Ndcg10": 0.3868528072345416,
+      "delta": -0.6131471927654584,
+      "a0Top5": [
+        "brilliant:onboarding",
+        "airtable:onboarding",
+        "figma:onboarding",
+        "venmo:login",
+        "cash-app:login"
+      ],
+      "v3Top5": [
+        "airtable:onboarding",
+        "brilliant:onboarding",
+        "wealthfront:setting-up",
+        "figma:onboarding",
+        "linear:onboarding"
+      ]
+    },
+    {
+      "id": "UXB-126",
+      "intent": "compare",
+      "a0Ndcg10": 0.4306765580733931,
+      "v3Ndcg10": 0.4306765580733931,
+      "delta": 0,
+      "a0Top5": [
+        "venmo:inviting-teammates-friends",
+        "venmo:setting-up",
+        "venmo:dashboard",
+        "venmo:transferring-money",
+        "venmo:banning-blocking"
+      ],
+      "v3Top5": [
+        "venmo:inviting-teammates-friends",
+        "venmo:dashboard",
+        "venmo:setting-up",
+        "venmo:transferring-money",
+        "venmo:post-onboarding"
+      ]
+    },
+    {
+      "id": "UXB-127",
+      "intent": "compare",
+      "a0Ndcg10": 0.6052602440527058,
+      "v3Ndcg10": 1,
+      "delta": 0.39473975594729416,
+      "a0Top5": [
+        "spotify:onboarding",
+        "spotify:home",
+        "spotify:filtering-sorting",
+        "spotify:wrapped",
+        "cred:dashboard"
+      ],
+      "v3Top5": [
+        "shazam:listening-to-audio",
+        "spotify:home",
+        "spotify:onboarding",
+        "spotify:filtering-sorting",
+        "spotify:wrapped"
+      ]
+    },
+    {
+      "id": "UXB-128",
+      "intent": "compare",
+      "a0Ndcg10": 0.21840743681816419,
+      "v3Ndcg10": 0,
+      "delta": -0.21840743681816419,
+      "a0Top5": [
+        "brex:switch-limit",
+        "brex:showing-card-details",
+        "brex:limit-policy",
+        "brex:card-details",
+        "brex:view-an-expense"
+      ],
+      "v3Top5": [
+        "brex:switch-limit",
+        "brex:showing-card-details",
+        "brex:limit-policy",
+        "brex:card-details",
+        "brex:view-an-expense"
+      ]
+    }
+  ]
+}

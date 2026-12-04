@@ -1,0 +1,9 @@
+Spot Pair ID,Query ID,Query Text,Candidate App,Candidate Flow,Grade (0, 1, or 2),No Relevant Flow In Library? (YES / NO),Rationale Notes
+SPOT-SUP-001,UXB-036,When to avoid conversational chatbot UI for high-stakes banking transactions,google-pay,transferring-money,,,
+SPOT-SUP-004,UXB-037,How to handle high cognitive load in multi-account balance overviews,dave,logging-tracking,,,
+SPOT-SUP-007,UXB-040,When to display full-page interstitial versus inline permission priming,brex,brex-assistant,,,
+SPOT-SUP-010,UXB-045,Where not to use gamified scratch cards in financial apps,cred,transferring-money,,,
+SPOT-SUP-013,UXB-047,When to enforce biometric re-authentication for sensitive wallet actions,apple-wallet,managing-accounts,,,
+SPOT-SUP-016,UXB-052,Where to avoid using modal bottom sheets for complex multi-input forms,brilliant,giving-feedbacks,,,
+SPOT-SUP-019,UXB-052,Where to avoid using modal bottom sheets for complex multi-input forms,craft,adding-a-row,,,
+SPOT-SUP-022,UXB-052,Where to avoid using modal bottom sheets for complex multi-input forms,craft,adding-a-smart-link,,,

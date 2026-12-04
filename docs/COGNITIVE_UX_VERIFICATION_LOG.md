@@ -542,3 +542,43 @@ Under unrouted fusion ($w = 0.50$, equal candidate pooling), candidate lists are
 1. **Low-Weight Fusion ($w=0.20$) Resolves Cross-Intent Pollution:** In unweighted fusion ($w=0.50$), situational candidates overpowered true flow candidates (e.g. `UXB-020` dropped from $0.5212 \to 0.0000$). At $w=0.20$, the flow score is fully preserved ($0.6582$ vs $0.6588$), while situational queries gain **+0.1192** ($p = 0.0019$) and compare queries gain **+0.0668** ($p = 0.0178$).
 2. **Exploratory Tuning Caution:** As established in Section 16.14 of the spec, these are offline exploratory variants tested on the dev set. Selecting $w=0.20$ post-hoc must not be used to prematurely claim Gate 1 passage before independent pooled blind grading confirms that the situational gains are authentic user utility rather than circular label alignments.
 3. **Intent Router Requirement Unchanged:** While $w=0.20$ prevents flow catastrophe, an intentional router ($R_0$) that completely disables field queries for pure component/flow intents is cleaner and prevents unnecessary latency/vector overhead.
+
+
+---
+
+### 8.12 Reconciled Step 1 Rescore, Measured Weight Grid, Grader 1 Spot-Check Audit & Production Flag
+
+- **Date:** December 1, 2026
+- **Field Cache:** [`apps/api/scratch/dev77_field_matches_cache.json`](file:///c:/projects/ux-libaray/apps/api/scratch/dev77_field_matches_cache.json) (77 dev queries queried against 11,014 PostgreSQL `ScreenFieldEmbedding` vectors)
+- **Authoritative Scoreboard:** [`docs/authoritative_dev_scoreboard_step1.json`](file:///c:/projects/ux-libaray/docs/authoritative_dev_scoreboard_step1.json)
+
+#### 1. Step 1 Reconciled Rescore (`UX_BENCH_V2_RECONCILED.json`, SHA-256 `e2b9f36a...`) vs. Pre-Reconciliation (`UX_BENCH_V2_DATASET.json`, SHA-256 `2213b930...`)
+
+| Arm / Variant | Reconciled ($n=56$) nDCG@10 | $\Delta$ vs A0 (Rec-56) | Reconciled ($n=77$) nDCG@10 | Canonical ($n=56$) nDCG@10 | Canonical ($n=77$) nDCG@10 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Arm A (Naive Reranker)** | 0.5278 | -0.0236 | 0.3838 | 0.5090 | 0.4223 |
+| **Arm A0 (Dense Only Baseline)** | **0.5513** | — | **0.4010** | **0.5326** | **0.4410** |
+| **Variant 1 (Rerank-Only)** | 0.5694 | +0.0181 | 0.4141 | 0.5495 | 0.4528 |
+| **Variant 2 (Capped Top-3 Hits)** | 0.5847 | +0.0333 | 0.4252 | 0.5681 | 0.4651 |
+| **Variant 3 (Low-Weight $w=0.20$)** | **0.6130** | **+0.0617** | **0.4458** | **0.5944** | **0.4856** |
+| **Variant 4 (Unrouted $w=0.50$)** | 0.5558 | +0.0045 | 0.4042 | 0.5427 | 0.4406 |
+
+* **Intent Breakdown on Reconciled Verified Set ($n=56$, V3 vs A0):**
+  - `flow` ($n=19$): `0.6958 -> 0.7043` ($\Delta = +0.0085$, $p=0.4324$)
+  - `situational` ($n=13$): `0.3652 -> 0.5305` ($\Delta = +0.1653$, $p=0.0001$)
+  - `component` ($n=9$): `0.3360 -> 0.3727` ($\Delta = +0.0367$, $p=0.3191$)
+  - `compare` ($n=15$): `0.6589 -> 0.7131` ($\Delta = +0.0542$, $p=0.0756$)
+
+#### 2. Step 2 Real Measured Weight Grid ($w \in [0.00, 0.50]$)
+See [`docs/PIPELINE_FREEZE_STEP2.md`](file:///c:/projects/ux-libaray/docs/PIPELINE_FREEZE_STEP2.md). Overall nDCG@10 peaks at **$w = 0.05$** (`0.6298` Rec-56 / `0.5067` Canon-77), while situational nDCG@10 peaks at **$w = 0.20\text{–}0.25$** (`0.5305`–`0.5324` Rec-56 / `0.3232`–`0.3244` Canon-77).
+
+#### 3. Step 5 Grader 1 Spot-Check Audit (65 Pairs Submitted)
+- **Completed Ratings:** [`docs/step5_spot_check_grader1_completed.json`](file:///c:/projects/ux-libaray/docs/step5_spot_check_grader1_completed.json).
+- **Pool Coverage Gap Discovered:** [`docs/step5_spot_check_provenance_key.json`](file:///c:/projects/ux-libaray/docs/step5_spot_check_provenance_key.json) only pooled `GoldTarget`, `Arm A0`, and `Arm A / A-anchors` — `fix_pooled_grading_set.js` never injected Variant 3's top-5 hits. Consequently, **15 of Variant 3's 50 top-5 slots** across these 10 queries lack grades in Grader 1's submission. A blinded supplement CSV containing the 15 missing Variant 3 pairs plus 8 pairs for top Jaccard-divergent verified query `UXB-052` (Jaccard distance `0.75`) is staged in [`docs/STEP5_SPOT_CHECK_V3_SUPPLEMENT.csv`](file:///c:/projects/ux-libaray/docs/STEP5_SPOT_CHECK_V3_SUPPLEMENT.csv).
+- **Human Audit Findings:** Grader 1 graded all 6 H&M flows for `UXB-054` as `0` with `No Flows` (`A0@5 = 0.000`, `V3@5 = 0.000`). On the 10 spot queries, `Arm A0` pooled `nDCG@5 = 0.6845` vs `Arm A` `0.6859`; Variant 3 pooled `nDCG@5` spans `[0.6275..0.7436]` (counterfactual if the 15 ungraded Variant 3 slots score 0 vs 2 with consistent pooled IDCG; `0.6852` if all score 1).
+
+#### 4. Step 6 Gate 1 Held-Out Test Verdict (`FAIL — Stay on Arm A0`)
+- **Results File:** [`docs/gate1_step6_test_results.json`](file:///c:/projects/ux-libaray/docs/gate1_step6_test_results.json) (51 in-domain test queries, `UX_BENCH_V2_RECONCILED.json`, `w = 0.05`, zero rate-limit errors).
+- **Overall:** `Arm A0 = 0.3186` vs `Variant 3 = 0.2719` ($\Delta = -0.0466$, 95% CI `[-0.1182, +0.0268]`, $p = 0.8998$).
+- **By Intent:** `flow` (`0.5765 -> 0.5584`, `-0.0182`), `situational` (`0.0875 -> 0.0632`, `-0.0243`), `component` (`0.1105 -> 0.0689`, `-0.0417`), `compare` (`0.5113 -> 0.3947`, `-0.1166`).
+- **Production Decision:** **Gate 1 FAILED.** Variant 3 is not shipped (`FEATURE_VARIANT3_FUSION` off). Production default in [`apps/api/src/services/search/index.ts`](file:///c:/projects/ux-libaray/apps/api/src/services/search/index.ts) is **Arm A0** (`disableReranker = true` by default, `variant3Fusion = false`).

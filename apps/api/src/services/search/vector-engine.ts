@@ -21,29 +21,38 @@ export class VectorEngine {
     }
 
     // Call multimodalembeddings to match the indexed vectors in ScreenEmbedding
-    const res = await fetch('https://api.voyageai.com/v1/multimodalembeddings', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: 'voyage-multimodal-3',
-        inputs: [
-          {
-            content: [{ type: 'text', text: queryText.trim() }],
-          },
-        ],
-      }),
-    });
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      const res = await fetch('https://api.voyageai.com/v1/multimodalembeddings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: 'voyage-multimodal-3',
+          inputs: [
+            {
+              content: [{ type: 'text', text: queryText.trim() }],
+            },
+          ],
+        }),
+      });
 
-    if (!res.ok) {
-      const err = await res.text();
-      throw new Error(`Voyage AI multimodal embedding error: ${err}`);
+      if (res.status === 429 && attempt < 4) {
+        await new Promise((r) => setTimeout(r, 25000));
+        continue;
+      }
+
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`Voyage AI multimodal embedding error: ${err}`);
+      }
+
+      const data = await res.json();
+      return data.data[0].embedding;
     }
 
-    const data = await res.json();
-    return data.data[0].embedding;
+    throw new Error('Voyage AI multimodal embedding error: exceeded 429 retries');
   }
 
   /**

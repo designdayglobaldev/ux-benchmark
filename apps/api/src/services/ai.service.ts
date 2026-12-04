@@ -864,7 +864,7 @@ APP CONTEXT (Use this to deeply contextualize your analysis):
 
     const message = await client.messages.create({
       model: 'claude-sonnet-5',
-      max_tokens: 4096,
+      max_tokens: 8192,
       system: `You are an elite Senior UX Researcher and Product Designer. Your task is to analyze the provided screenshot of a mobile/web application screen and auto-generate comprehensive metadata for a UX library database.
 Write high-quality, professional, descriptive, and actionable content. Be very insightful and focus on the deep psychological and usability reasons for the design. Use proper HTML formatting (e.g., <p>, <strong>, <ul>) for all text fields since they will be rendered in a Rich Text Editor.
 
@@ -1258,10 +1258,129 @@ CRITICAL RULES:
    * Otherwise: runs the 100% UNTOUCHED legacy code path so production and teammates are never affected.
    */
   public static async chatWorkspace(params: WorkspaceChatParams) {
-    if (params.useCognitive === true) {
+    if (params.useCognitive !== false) {
       return this.chatWorkspaceCognitive(params);
     }
     return this.chatWorkspaceLegacy(params);
+  }
+
+  /**
+   * Resolves vague follow-up prompts (e.g. "show me more examples") into a standalone
+   * search query using conversationHistory via a fast Haiku tool_use call.
+   */
+  private static async contextualizeFollowUpQuery(
+    client: Anthropic,
+    prompt: string,
+    conversationHistory: Array<{ role: string; content: any }>
+  ): Promise<string> {
+    if (!Array.isArray(conversationHistory) || conversationHistory.length === 0) {
+      return prompt;
+    }
+    try {
+      const recentTurns = conversationHistory
+        .slice(-4)
+        .map((m) => `${m.role}: ${typeof m.content === 'string' ? m.content.slice(0, 300) : ''}`)
+        .join('\n');
+
+      const res = await client.messages.create({
+        model: 'claude-haiku-4-5',
+        max_tokens: 256,
+        tools: [
+          {
+            name: 'rewrite_search_query',
+            description: 'Rewrite a follow-up user message into a standalone UX search query.',
+            input_schema: {
+              type: 'object',
+              properties: {
+                standaloneQuery: { type: 'string' },
+              },
+              required: ['standaloneQuery'],
+            },
+          },
+        ],
+        tool_choice: { type: 'tool', name: 'rewrite_search_query' },
+        messages: [
+          {
+            role: 'user',
+            content: `Conversation so far:\n${recentTurns}\n\nLatest user message: "${prompt}"\n\nRewrite the latest message into a standalone UX search query preserving the topic/domain.`,
+          },
+        ],
+      });
+
+      const toolBlock = res.content.find((b: any) => b.type === 'tool_use') as any;
+      const rewritten = toolBlock?.input?.standaloneQuery?.trim();
+      if (rewritten) {
+        console.log(`[QueryContextualizer] "${prompt}" -> "${rewritten}"`);
+        return rewritten;
+      }
+      return prompt;
+    } catch (err) {
+      console.warn('[QueryContextualizer] Failed, using raw prompt:', err);
+      return prompt;
+    }
+  }
+
+  /**
+   * Dedicated LLM Web Search Agent: gathers live external UX info and context
+   * in parallel with the internal CognitiveSearchEngine.
+   */
+  private static async runWebSearchAgent(client: Anthropic, prompt: string): Promise<string> {
+    try {
+      const response = await client.messages.create({
+        model: 'claude-haiku-4-5',
+        max_tokens: 1024,
+        tools: [
+          {
+            type: 'web_search_20250305',
+            name: 'web_search',
+            max_uses: 2,
+          } as any,
+        ],
+        system:
+          'You are a Product, Compliance & Business Strategy Web Search Agent. Infer the domain, region, and intent of the user query, then use web_search to find the most relevant external facts from authoritative sources: applicable regulatory/security/platform rules, market or regional conventions, and quantitative business metrics (conversion %, drop-off, retention, revenue). Only include dimensions that genuinely apply to the query. Never invent numbers or cite low-quality SEO blogs.',
+        messages: [{ role: 'user', content: prompt.trim() }],
+      });
+
+      const sources: Array<{ title: string; url: string }> = [];
+      const seenUrls = new Set<string>();
+
+      for (const block of response.content as any[]) {
+        if (block.type === 'web_search_tool_result' && Array.isArray(block.content)) {
+          for (const item of block.content) {
+            if (item?.url && !seenUrls.has(item.url)) {
+              seenUrls.add(item.url);
+              sources.push({ title: item.title || item.url, url: item.url });
+            }
+          }
+        }
+        if (block.type === 'text' && Array.isArray(block.citations)) {
+          for (const cit of block.citations) {
+            if (cit?.url && !seenUrls.has(cit.url)) {
+              seenUrls.add(cit.url);
+              sources.push({ title: cit.title || cit.url, url: cit.url });
+            }
+          }
+        }
+      }
+
+      const rawText = response.content
+        .filter((block) => block.type === 'text')
+        .map((block: any) => block.text)
+        .join('\n')
+        .replace(/<\/?cite[^>]*>/gi, '')
+        .trim();
+
+      if (sources.length === 0) return rawText;
+
+      const sourceList = sources
+        .map((s, i) => `[${i + 1}] ${s.title} — ${s.url}`)
+        .join('\n');
+
+      return `${rawText}\n\nWEB SOURCES:\n${sourceList}`;
+    } catch (err) {
+      console.warn('[WebSearchAgent] Failed, continuing with internal cognitive results only:', err);
+      return '';
+    }
   }
 
   /**
@@ -1272,18 +1391,30 @@ CRITICAL RULES:
     const client = getAnthropicClient();
 
     // =========================================================================
-    // 1. COGNITIVE ASSOCIATIVE RETRIEVAL: Dense Vector + Graph Walk
+    // 1. MULTI-AGENT PARALLEL RETRIEVAL: Cognitive Engine + LLM Web Search Agent
     // =========================================================================
     let cognitiveResults: any = { apps: [], flows: [], rawAnchors: [] };
+    let webSearchFindings = '';
     let retrievedScreens: any[] = [];
     let retrievedApps: any[] = [];
 
-    try {
-      // 1A. Run Cognitive Search Engine (Voyage-3 dense search + 2-hop graph walk)
-      cognitiveResults = await CognitiveSearchEngine.search({ prompt, limit: 4 });
+    const effectiveQuery = await this.contextualizeFollowUpQuery(client, prompt, conversationHistory);
+
+    const [cogOutcome, webOutcome] = await Promise.allSettled([
+      CognitiveSearchEngine.search({ prompt: effectiveQuery, limit: 15 }),
+      this.runWebSearchAgent(client, effectiveQuery),
+    ]);
+
+    if (cogOutcome.status === 'fulfilled') {
+      cognitiveResults = cogOutcome.value;
       console.log(`[chatWorkspace] Cognitive retrieval found ${cognitiveResults.flows?.length || 0} flows, ${cognitiveResults.apps?.length || 0} apps`);
-    } catch (cogErr) {
-      console.warn('[chatWorkspace] Cognitive search warning, falling back:', cogErr);
+    } else {
+      console.warn('[chatWorkspace] Cognitive search warning, falling back:', cogOutcome.reason);
+    }
+
+    if (webOutcome.status === 'fulfilled' && webOutcome.value) {
+      webSearchFindings = webOutcome.value;
+      console.log(`[chatWorkspace] WebSearchAgent returned ${webSearchFindings.length} chars`);
     }
 
     try {
@@ -1395,7 +1526,10 @@ CRITICAL RULES:
     }));
 
     const systemPrompt = `You are Zibo AI, a world-class Staff Product Designer.
-When answering the user, focus primarily on SHOWING THE FLOW!
+Adapt your response structure to fit the user's specific question instead of repeating a fixed template:
+- For **flow / journey** requests: lead with 1-3 "interactive_flow" sections and brief step-level notes.
+- For **compare** requests: compare apps directly (trade-offs, differences, strengths) using "text" + "interactive_flow" + tailored "insight_card" titles.
+- For **situational / critique / security / compliance** requests: give specific, opinionated UX, edge-case, security, and compliance analysis first (and only include "interactive_flow" where it genuinely illustrates the point).
 
 VERIFIED RETRIEVED FLOWS (Chronologically Ordered & Graph-Linked):
 ${JSON.stringify(verifiedFlowsContext, null, 1)}
@@ -1403,35 +1537,46 @@ ${JSON.stringify(verifiedFlowsContext, null, 1)}
 MATCHING APPS:
 ${JSON.stringify(verifiedAppsContext, null, 1)}
 
-COMPONENTS AVAILABLE:
-1. "text": Very brief overview (1-2 short paragraphs maximum).
-2. "interactive_flow": The primary component! Show the app's real flow with sequential screen cards and the "interactive flow" inspector button.
+COMPONENTS AVAILABLE (mix, reorder, and repeat freely as needed):
+1. "text": Concise, specific UX analysis, comparison, or critique (tailored to the question, not generic filler).
+2. "interactive_flow": Real app flow with sequential screen cards and the "interactive flow" inspector button.
    - "flowName": The real flow name
    - "appName": Real app name
    - "appSlug": Real app slug
    - "description": 1-sentence overview
-   - "screens": Array of screen objects [{ "screenId": "...", "name": "...", "uxAnalysis": "..." }] using the exact screenId values from the VERIFIED RETRIEVED FLOWS above.
-3. "insight_card": 2-3 key takeaways.
+   - "screens": Array of screen objects [{ "screenId": "...", "name": "...", "uxAnalysis": "..." }] using the exact screenId values from VERIFIED RETRIEVED FLOWS above.
+3. "insight_card": Focused takeaways, trade-offs, or compliance/security checks with a specific, question-relevant title (avoid generic "Key Takeaways" every time).
 
 CRITICAL RULES:
 - YOU MUST RETURN VALID JSON MATCHING THE SCHEMA BELOW.
 - NEVER return conversational filler or prose outside the JSON.
-- ALWAYS PREFER "interactive_flow" to showcase flows! Do NOT use "single_screen" unless the user explicitly asks for only 1 isolated screenshot.
-- When the query is conceptual or copy-focused, return rich "text" sections and "insight_card" sections with tactical UX breakdowns.
-- Reference real screenId values from VERIFIED RETRIEVED FLOWS above.
+- Do NOT force every response into the same fixed order of sections; however, ALWAYS include at least 2 rich "sections" (combining "text", "interactive_flow", and/or "insight_card") — NEVER return an empty "sections" array.
+- Use the "web_search" tool when helpful to verify live industry benchmarks, compliance/security rules (e.g., NPCI, RBI, GDPR, WCAG), or patterns not covered by the private library, and cite any web sources clearly at the end of your response or in an "insight_card".
+- Reference real screenId values AND preserve their exact screen "name" from VERIFIED RETRIEVED FLOWS above. NEVER rename or fabricate "uxAnalysis" to claim a screen shows something it does not (e.g., do not label a notification or card-activation screen as "Document Upload" or "Selfie Liveness Check").
+- Only include "interactive_flow" when the retrieved screens genuinely depict the requested topic; for purely conceptual questions where retrieved flows do not match, rely on "text", "insight_card", and "web_search" instead of forcing irrelevant screens.
 - Output RAW JSON ONLY without markdown backticks or commentary.
 
 SCHEMA:
 {
-  "introText": "Crisp 1-2 sentence executive summary.",
+  "introText": "Crisp 1-2 sentence direct answer.",
   "sections": [
     { "type": "text", "content": "..." },
     { "type": "interactive_flow", "flowName": "...", "appName": "...", "appSlug": "...", "description": "...", "screens": [{ "screenId": "...", "name": "...", "uxAnalysis": "..." }] },
-    { "type": "insight_card", "title": "Key Takeaways", "points": ["..."] }
+    { "type": "insight_card", "title": "<Specific Title>", "points": ["..."] }
   ],
   "recommendedApps": [{ "name": "...", "slug": "...", "category": "...", "reason": "..." }],
   "suggestedFollowUps": ["Follow-up 1?", "Follow-up 2?"]
 }`;
+
+    const editorialRules = [
+      'COMPLETENESS RULE: When multiple relevant apps and flows are retrieved, include a rich variety (aim for 6–10 interactive_flow sections and 6–10 recommendedApps) rather than stopping at 2–4.',
+      'FAST HYDRATION RULE: For every interactive_flow section, output "screens": [] (empty array) — the backend automatically hydrates the verified screens for each flowName/appSlug.',
+      'WRITING & SYNTHESIS RULES: Write like a Principal Product Designer & Strategist — crisp, scannable, and free of textbook clichés. Use short bulleted lists instead of long paragraphs. Never say "your internal library", "in our library", or "category benchmarks" — name the apps directly. Pair the UI/UX execution from the retrieved screens (uxAnalysis, keyHighlights, whereToUse, whereNotToUse, uiElements, patterns) with concrete business metrics/numbers (%, $, drop-off, conversion, retention) from external web context, always wrapped in <cite url="EXACT_URL" title="SOURCE_TITLE">claim with number</cite>. Cite each web source once per bullet/group.',
+    ].join('\n');
+
+    const finalSystemPrompt = webSearchFindings
+      ? `${systemPrompt}\n\n${editorialRules}\n\nEXTERNAL WEB CONTEXT (combine with the retrieved app flows above; when citing a web source, wrap the cited claim in <cite url="EXACT_URL" title="SOURCE_TITLE">claim</cite> with a space before and after the tag, and NEVER use <cite index="...">):\n${webSearchFindings}`
+      : `${systemPrompt}\n\n${editorialRules}`;
 
     // Formatted messages with multi-turn prompt caching support
     const formattedMessages: any[] = [];
@@ -1467,12 +1612,29 @@ SCHEMA:
 
     // Invoke Claude with Ephemeral Prompt Caching on verified system RAG context
     const message = await client.messages.create({
-      model: 'claude-sonnet-4-5-20250929',
-      max_tokens: 4096,
+      model: 'claude-sonnet-5',
+      max_tokens: 8192,
+      tools: [
+        {
+          name: 'emit_ux_research_response',
+          description: 'Emit the structured UX research response with introText, sections, recommendedApps, and suggestedFollowUps.',
+          input_schema: {
+            type: 'object',
+            properties: {
+              introText: { type: 'string' },
+              sections: { type: 'array', items: { type: 'object' } },
+              recommendedApps: { type: 'array', items: { type: 'object' } },
+              suggestedFollowUps: { type: 'array', items: { type: 'string' } },
+            },
+            required: ['introText', 'sections', 'recommendedApps', 'suggestedFollowUps'],
+          },
+        },
+      ],
+      tool_choice: { type: 'tool', name: 'emit_ux_research_response' },
       system: [
         {
           type: 'text',
-          text: systemPrompt,
+          text: finalSystemPrompt,
           cache_control: { type: 'ephemeral' }
         }
       ],
@@ -1485,15 +1647,21 @@ SCHEMA:
       console.log(`[Anthropic PromptCache] Hit! Read: ${cacheReadTokens} tokens (90% cost saved), Created: ${cacheCreationTokens} tokens, Input: ${message.usage.input_tokens} tokens`);
     }
 
+    const toolUseBlock = message.content.find(
+      (block: any) => block.type === 'tool_use' && block.name === 'emit_ux_research_response'
+    ) as any;
+
     const aiText = message.content
       .filter((block) => block.type === 'text')
       .map((block: any) => block.text)
       .join('\n');
 
-    let parsedResult: any = null;
-    try {
-      parsedResult = JSON.parse(aiText.trim());
-    } catch (_) {}
+    let parsedResult: any = toolUseBlock?.input || null;
+    if (!parsedResult && aiText) {
+      try {
+        parsedResult = JSON.parse(aiText.trim());
+      } catch (_) {}
+    }
 
     if (!parsedResult) {
       const jsonMatch = aiText.match(/\{[\s\S]*\}/);
@@ -1534,6 +1702,34 @@ SCHEMA:
       };
     }
 
+    // Enforce real database screen names and descriptions in chatWorkspaceCognitive
+    const realScreenById = new Map<string, { name: string; uxAnalysis: string }>(
+      (retrievedScreens || []).map((sc: any) => [
+        String(sc.id),
+        { name: String(sc.name || ''), uxAnalysis: String(sc.uxAnalysis || '') },
+      ])
+    );
+    if (typeof parsedResult.sections === 'string') {
+      try {
+        parsedResult.sections = JSON.parse(parsedResult.sections);
+      } catch (_) {
+        parsedResult.sections = [];
+      }
+    }
+    if (!Array.isArray(parsedResult.sections)) {
+      parsedResult.sections = [];
+    }
+    parsedResult.sections.forEach((s: any) => {
+      if (s.screens && Array.isArray(s.screens)) {
+        s.screens = s.screens.filter((sc: any) => sc.screenId && realScreenById.has(String(sc.screenId)));
+        s.screens.forEach((sc: any) => {
+          const real = realScreenById.get(String(sc.screenId))!;
+          sc.name = real.name;
+          if (real.uxAnalysis) sc.uxAnalysis = real.uxAnalysis;
+        });
+      }
+    });
+
     const allSlugsOrNames = new Set<string>();
     (parsedResult.recommendedApps || []).forEach((a: any) => {
       if (a.slug) allSlugsOrNames.add(a.slug);
@@ -1543,7 +1739,17 @@ SCHEMA:
       if (f.slug) allSlugsOrNames.add(f.slug);
       if (f.appName) allSlugsOrNames.add(f.appName);
     });
-    (parsedResult.sections || []).forEach((s: any) => {
+    if (typeof parsedResult.sections === 'string') {
+      try {
+        parsedResult.sections = JSON.parse(parsedResult.sections);
+      } catch (_) {
+        parsedResult.sections = [];
+      }
+    }
+    if (!Array.isArray(parsedResult.sections)) {
+      parsedResult.sections = [];
+    }
+    parsedResult.sections.forEach((s: any) => {
       if (s.appName) allSlugsOrNames.add(s.appName);
       if (s.screens && Array.isArray(s.screens)) {
         s.screens.forEach((sc: any) => {
@@ -1594,7 +1800,17 @@ SCHEMA:
 
     // Collect all candidate screen IDs and app identifiers from Claude's response
     const candidateScreenIds = new Set<string>();
-    (parsedResult.sections || []).forEach((s: any) => {
+    if (typeof parsedResult.sections === 'string') {
+      try {
+        parsedResult.sections = JSON.parse(parsedResult.sections);
+      } catch (_) {
+        parsedResult.sections = [];
+      }
+    }
+    if (!Array.isArray(parsedResult.sections)) {
+      parsedResult.sections = [];
+    }
+    parsedResult.sections.forEach((s: any) => {
       if (s.type === 'single_screen' && s.screenId) {
         candidateScreenIds.add(s.screenId);
       }
@@ -1928,20 +2144,26 @@ CRITICAL RULES:
 
     const message = await client.messages.create({
       model: 'claude-sonnet-5',
-      max_tokens: 4096,
+      max_tokens: 8192,
       system: systemPrompt,
       messages: formattedMessages,
     });
+
+    const toolUseBlock = message.content.find(
+      (block: any) => block.type === 'tool_use' && block.name === 'emit_ux_research_response'
+    ) as any;
 
     const aiText = message.content
       .filter((block) => block.type === 'text')
       .map((block: any) => block.text)
       .join('\n');
 
-    let parsedResult: any = null;
-    try {
-      parsedResult = JSON.parse(aiText.trim());
-    } catch (_) {}
+    let parsedResult: any = toolUseBlock?.input || null;
+    if (!parsedResult && aiText) {
+      try {
+        parsedResult = JSON.parse(aiText.trim());
+      } catch (_) {}
+    }
 
     if (!parsedResult) {
       const jsonMatch = aiText.match(/\{[\s\S]*\}/);
@@ -1991,7 +2213,17 @@ CRITICAL RULES:
       if (f.slug) allSlugsOrNames.add(f.slug);
       if (f.appName) allSlugsOrNames.add(f.appName);
     });
-    (parsedResult.sections || []).forEach((s: any) => {
+    if (typeof parsedResult.sections === 'string') {
+      try {
+        parsedResult.sections = JSON.parse(parsedResult.sections);
+      } catch (_) {
+        parsedResult.sections = [];
+      }
+    }
+    if (!Array.isArray(parsedResult.sections)) {
+      parsedResult.sections = [];
+    }
+    parsedResult.sections.forEach((s: any) => {
       if (s.appName) allSlugsOrNames.add(s.appName);
       if (s.screens && Array.isArray(s.screens)) {
         s.screens.forEach((sc: any) => {

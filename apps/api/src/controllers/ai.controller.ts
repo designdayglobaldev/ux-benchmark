@@ -217,7 +217,7 @@ export class AIController {
     try {
       const { prompt, conversationHistory, useCognitive, sessionId, userId, clientMessageId } = req.body;
       const headerFlag = req.headers['x-use-cognitive'] === 'true';
-      const shouldRunCognitive = useCognitive === true || headerFlag;
+      const shouldRunCognitive = useCognitive !== false;
 
       // 1. Resolve user and session
       const resolvedUserId = ctx?.userId || (req as any).user?.id || userId;
@@ -364,7 +364,7 @@ export class AIController {
     try {
       const { prompt, conversationHistory, useCognitive, sessionId, userId, clientMessageId } = req.body;
       const headerFlag = req.headers['x-use-cognitive'] === 'true';
-      const shouldRunCognitive = useCognitive === true || headerFlag;
+      const shouldRunCognitive = useCognitive !== false;
       const effectiveMessageId = ctx?.requestKey || clientMessageId;
 
       // Setup Server-Sent Events headers (with X-Accel-Buffering: no for Nginx)
