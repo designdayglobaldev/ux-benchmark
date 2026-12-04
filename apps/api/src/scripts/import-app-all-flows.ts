@@ -96,7 +96,7 @@ async function checkClaudeCredits() {
   }
   try {
     await anthropic.messages.create({
-      model: 'claude-3-haiku-20240307',
+      model: 'claude-sonnet-5',
       max_tokens: 1,
       messages: [{ role: 'user', content: 'ping' }],
     });
