@@ -459,7 +459,9 @@ APP CONTEXT (Use this to deeply contextualize your analysis):
             contentType: 'image/webp'
           });
 
-          if (!error && data) {
+          if (error) {
+            console.error(`Supabase upload failed for screen ${screenNo}:`, error.message);
+          } else if (data) {
             finalImageUrl = `${process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL}/storage/v1/object/public/apps/${data.path}`;
           }
         }
