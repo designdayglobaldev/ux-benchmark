@@ -339,7 +339,7 @@ APP CONTEXT (Use this to deeply contextualize your analysis):
         const buffer = await downloadImageWithRetry(mScreen.image_url);
         if (buffer) {
           const metadata = await sharp(buffer).metadata();
-          const watermarkHeight = Math.floor((metadata.width || 0) * 0.13);
+          const watermarkHeight = Math.floor((metadata.height || 0) * 0.06);
           const cropHeight = Math.max(1, (metadata.height || 0) - watermarkHeight);
 
           processedBuffer = await sharp(buffer)
