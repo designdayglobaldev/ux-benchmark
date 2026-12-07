@@ -109,7 +109,7 @@ async function checkClaudeCredits() {
   }
 }
 
-async function callMobbinSearchFlows(store: any, appName: string, platform: string, limit: number) {
+async function callMobbinSearchFlows(store: any, appName: string, platform: string, limit: number, page = 1) {
   const runTool = async (accessToken: string) => {
     const transport = new StreamableHTTPClientTransport(new URL('https://api.mobbin.com/mcp'), {
       requestInit: { headers: { Authorization: `Bearer ${accessToken}` } },
@@ -119,7 +119,7 @@ async function callMobbinSearchFlows(store: any, appName: string, platform: stri
       await client.connect(transport);
       const result = await client.callTool({
         name: 'search_flows',
-        arguments: { query: appName, platform, limit },
+        arguments: { query: appName, platform, limit, page },
       });
       await client.close();
       return result.content as any[];
@@ -191,27 +191,47 @@ async function main() {
   const startTime = Date.now();
   const maxDurationMs = Number(process.env.MAX_DURATION_MINUTES || 100) * 60 * 1000;
 
-  const content = await callMobbinSearchFlows(store, appName, platform, limit);
-  const flowsText = content?.[0]?.text;
-  if (!flowsText) {
-    console.log('No flows returned from Mobbin.');
-    return;
+  const flowsMap = new Map<string, any>();
+  for (let page = 1; page <= 20; page++) {
+    if (Date.now() - startTime > maxDurationMs) {
+      console.log('Time limit reached during pagination. Proceeding with discovered flows.');
+      break;
+    }
+
+    const content = await callMobbinSearchFlows(store, appName, platform, limit, page);
+    const flowsText = content?.[0]?.text;
+    if (!flowsText) break;
+
+    let parsed: any;
+    try {
+      parsed = JSON.parse(flowsText);
+    } catch {
+      throw new Error(`Mobbin returned non-JSON response on page ${page}: ${flowsText}`);
+    }
+
+    const pageFlows: any[] = parsed.flows || [];
+    if (pageFlows.length === 0) break;
+
+    let addedOnPage = 0;
+    for (const f of pageFlows) {
+      const key = slugify(f.name?.trim() || 'untitled');
+      if (key && !flowsMap.has(key)) {
+        flowsMap.set(key, f);
+        addedOnPage++;
+      }
+    }
+
+    console.log(`Page ${page}: fetched ${pageFlows.length} flows (${addedOnPage} new).`);
+    if (pageFlows.length < limit) break;
   }
 
-  let parsed: any;
-  try {
-    parsed = JSON.parse(flowsText);
-  } catch {
-    throw new Error(`Mobbin returned non-JSON response: ${flowsText}`);
-  }
-
-  const flows: any[] = parsed.flows || [];
+  const flows: any[] = Array.from(flowsMap.values());
   if (flows.length === 0) {
     console.log(`No flows found on Mobbin for "${appName}".`);
     return;
   }
 
-  console.log(`Found ${flows.length} flows for "${appName}".`);
+  console.log(`Found ${flows.length} total flows for "${appName}".`);
 
   // Find or create App
   let app = await prisma.app.findFirst({
