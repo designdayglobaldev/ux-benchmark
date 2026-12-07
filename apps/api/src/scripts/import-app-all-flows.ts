@@ -188,26 +188,48 @@ async function main() {
 
   const aiEnabled = await checkClaudeCredits();
 
-  const content = await callMobbinSearchFlows(store, appName, platform, limit);
-  const flowsText = content?.[0]?.text;
-  if (!flowsText) {
-    console.log('No flows returned from Mobbin.');
-    return;
+  const searchQueries = [
+    appName,
+    `${appName} onboarding`,
+    `${appName} signup`,
+    `${appName} login`,
+    `${appName} settings`,
+    `${appName} subscription`,
+    `${appName} profile`,
+    `${appName} search`,
+    `${appName} home`,
+    `${appName} checkout`,
+  ];
+
+  const flowsMap = new Map<string, any>();
+  for (const q of searchQueries) {
+    const content = await callMobbinSearchFlows(store, q, platform, limit);
+    const flowsText = content?.[0]?.text;
+    if (!flowsText) continue;
+
+    let parsed: any;
+    try {
+      parsed = JSON.parse(flowsText);
+    } catch {
+      console.warn(`Mobbin returned non-JSON response for "${q}": ${flowsText}`);
+      continue;
+    }
+
+    for (const f of parsed.flows || []) {
+      const key = slugify(f.name?.trim() || 'untitled');
+      if (key && !flowsMap.has(key)) {
+        flowsMap.set(key, f);
+      }
+    }
   }
 
-  let parsed: any;
-  try {
-    parsed = JSON.parse(flowsText);
-  } catch {
-    throw new Error(`Mobbin returned non-JSON response: ${flowsText}`);
-  }
-  const flows: any[] = parsed.flows || [];
+  const flows: any[] = Array.from(flowsMap.values());
   if (flows.length === 0) {
     console.log(`No flows found on Mobbin for "${appName}".`);
     return;
   }
 
-  console.log(`Found ${flows.length} flows for "${appName}".`);
+  console.log(`Found ${flows.length} unique flows for "${appName}".`);
 
   // Find or create App
   let app = await prisma.app.findFirst({
