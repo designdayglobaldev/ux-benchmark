@@ -188,21 +188,43 @@ async function main() {
 
   const aiEnabled = await checkClaudeCredits();
 
+  const startTime = Date.now();
+  const maxDurationMs = Number(process.env.MAX_DURATION_MINUTES || 100) * 60 * 1000;
+
   const searchQueries = [
     appName,
     `${appName} onboarding`,
     `${appName} signup`,
     `${appName} login`,
-    `${appName} settings`,
-    `${appName} subscription`,
-    `${appName} profile`,
-    `${appName} search`,
     `${appName} home`,
+    `${appName} dashboard`,
+    `${appName} search`,
+    `${appName} browse`,
+    `${appName} profile`,
+    `${appName} settings`,
+    `${appName} account`,
+    `${appName} notifications`,
+    `${appName} subscription`,
+    `${appName} pricing`,
     `${appName} checkout`,
+    `${appName} payment`,
+    `${appName} billing`,
+    `${appName} invite`,
+    `${appName} share`,
+    `${appName} create`,
+    `${appName} edit`,
+    `${appName} help`,
+    `${appName} support`,
+    `${appName} feedback`,
   ];
 
   const flowsMap = new Map<string, any>();
   for (const q of searchQueries) {
+    if (Date.now() - startTime > maxDurationMs) {
+      console.log('Time limit reached during flow discovery. Proceeding with discovered flows.');
+      break;
+    }
+
     const content = await callMobbinSearchFlows(store, q, platform, limit);
     const flowsText = content?.[0]?.text;
     if (!flowsText) continue;
@@ -288,6 +310,11 @@ APP CONTEXT (Use this to deeply contextualize your analysis):
   let totalImported = 0;
 
   for (const mFlow of flows) {
+    if (Date.now() - startTime > maxDurationMs) {
+      console.log(`Time limit reached (${Math.round(maxDurationMs / 60000)}m). Stopping gracefully.`);
+      break;
+    }
+
     const flowName = mFlow.name?.trim() || 'Untitled Flow';
     const flowSlug = slugify(flowName) || `flow-${Date.now()}`;
 
