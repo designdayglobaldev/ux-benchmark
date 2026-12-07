@@ -173,7 +173,7 @@ async function downloadImageWithRetry(url: string): Promise<Buffer | null> {
 async function main() {
   const appName = process.env.TARGET_APP_NAME?.trim();
   const platform = (process.env.TARGET_PLATFORM || 'web').trim();
-  const limit = Number(process.env.FLOW_LIMIT || 50);
+  const limit = Math.min(Number(process.env.FLOW_LIMIT || 10), 10);
 
   if (!appName) {
     throw new Error('TARGET_APP_NAME environment variable is required.');
@@ -317,7 +317,7 @@ APP CONTEXT (Use this to deeply contextualize your analysis):
         const buffer = await downloadImageWithRetry(mScreen.image_url);
         if (buffer) {
           const metadata = await sharp(buffer).metadata();
-          const watermarkHeight = Math.floor((metadata.width || 0) * 0.08);
+          const watermarkHeight = Math.floor((metadata.width || 0) * 0.13);
           const cropHeight = Math.max(1, (metadata.height || 0) - watermarkHeight);
 
           processedBuffer = await sharp(buffer)
