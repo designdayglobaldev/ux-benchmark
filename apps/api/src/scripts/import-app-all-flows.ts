@@ -129,6 +129,9 @@ async function callMobbinSearchFlows(store: any, appName: string, platform: stri
       } catch {}
       throw err;
     }
+    if (aiJobs.length > 0) {
+      console.log(`[AI Cost] Flow "${flowName}" (${aiJobs.length} screens): $${flowCost.toFixed(4)}`);
+    }
   };
 
   try {
@@ -165,6 +168,9 @@ async function downloadImageWithRetry(url: string): Promise<Buffer | null> {
         return null;
       }
       await new Promise((r) => setTimeout(r, 500));
+    }
+    if (aiJobs.length > 0) {
+      console.log(`[AI Cost] Flow "${flowName}" (${aiJobs.length} screens): $${flowCost.toFixed(4)}`);
     }
   }
   return null;
@@ -414,6 +420,7 @@ APP CONTEXT (Use this to deeply contextualize your analysis):
     }
 
     // Run AI analysis for this flow's screens
+    let flowCost = 0;
     for (let i = 0; i < aiJobs.length; i++) {
       if (creditsExhausted) break;
       const job = aiJobs[i];
@@ -490,8 +497,20 @@ IMPORTANT: You MUST use the submit_screen_data tool properly. Output a real JSON
         });
 
         const usage = message.usage as any;
-        if (usage?.cache_creation_input_tokens || usage?.cache_read_input_tokens) {
-          console.log(`[Mobbin PromptCache] "${flowName}" screen ${i + 1}/${aiJobs.length} — Read: ${usage.cache_read_input_tokens || 0} tokens, Created: ${usage.cache_creation_input_tokens || 0} tokens, Uncached: ${usage.input_tokens || 0} tokens`);
+        const inputTokens = usage?.input_tokens || 0;
+        const cacheWriteTokens = usage?.cache_creation_input_tokens || 0;
+        const cacheReadTokens = usage?.cache_read_input_tokens || 0;
+        const outputTokens = usage?.output_tokens || 0;
+        const screenCost =
+          (inputTokens * 3.0 +
+            cacheWriteTokens * 3.75 +
+            cacheReadTokens * 0.3 +
+            outputTokens * 15.0) /
+          1_000_000;
+        flowCost += screenCost;
+
+        if (cacheWriteTokens || cacheReadTokens) {
+          console.log(`[Mobbin PromptCache] "${flowName}" screen ${i + 1}/${aiJobs.length} — Read: ${cacheReadTokens} tokens, Created: ${cacheWriteTokens} tokens, Uncached: ${inputTokens} tokens | Cost: $${screenCost.toFixed(4)}`);
         }
 
         const toolCall = message.content.find((block: any) => block.type === 'tool_use');
@@ -565,6 +584,9 @@ IMPORTANT: You MUST use the submit_screen_data tool properly. Output a real JSON
           break;
         }
       }
+    }
+    if (aiJobs.length > 0) {
+      console.log(`[AI Cost] Flow "${flowName}" (${aiJobs.length} screens): $${flowCost.toFixed(4)}`);
     }
   }
 
