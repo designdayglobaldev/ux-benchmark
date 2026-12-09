@@ -471,7 +471,7 @@ Write high-quality, professional, descriptive, and actionable content. Be very i
 ${appContext}
 
 Additionally, you must accurately categorize the screen by selecting the most relevant UI Elements and UX Patterns from the following available lists. Return an array of the corresponding IDs in uiElementIds and patternIds. Do not make up IDs.
-If you identify a distinct, reusable UI Element or UX Pattern on the screen that is NOT in the lists below, include its concise title in newUiElements or newPatterns so it can be added to the database.
+ONLY use newUiElements or newPatterns if NO existing item in the lists below is a reasonable match, and cap at most 1-2 new items per screen.
 
 AVAILABLE UI ELEMENTS:
 ${uiElementsList}
@@ -549,7 +549,7 @@ IMPORTANT: You MUST use the submit_screen_data tool properly. Output a real JSON
         const toolCall = message.content.find((block: any) => block.type === 'tool_use');
         if (toolCall && toolCall.type === 'tool_use') {
           const parsedAi = toolCall.input as any;
-          const toSlug = (t: string) => t.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+          const toSlug = (t: string) => t.toLowerCase().trim().replace(/s\b/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
           const uiElementIdSet = new Set<string>(
             Array.isArray(parsedAi.uiElementIds)
