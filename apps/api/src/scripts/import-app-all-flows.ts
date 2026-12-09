@@ -179,7 +179,7 @@ async function downloadImageWithRetry(url: string): Promise<Buffer | null> {
 async function main() {
   const appName = process.env.TARGET_APP_NAME?.trim();
   const platform = (process.env.TARGET_PLATFORM || 'web').trim();
-  const limit = Math.min(Number(process.env.FLOW_LIMIT || 10), 10);
+  const limit = Number(process.env.FLOW_LIMIT || 100);
 
   if (!appName) {
     throw new Error('TARGET_APP_NAME environment variable is required.');
