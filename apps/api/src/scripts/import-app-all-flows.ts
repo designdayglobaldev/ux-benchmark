@@ -422,12 +422,16 @@ APP CONTEXT (Use this to deeply contextualize your analysis):
         const message = await anthropic.messages.create({
           model: 'claude-sonnet-5',
           max_tokens: 4096,
-          system: `You are an elite Senior UX Researcher and Product Designer. Your task is to analyze the provided screenshot of a mobile/web application screen and auto-generate comprehensive metadata for a UX library database.
+          system: [
+            {
+              type: 'text',
+              text: `You are an elite Senior UX Researcher and Product Designer. Your task is to analyze the provided screenshot of a mobile/web application screen and auto-generate comprehensive metadata for a UX library database.
 Write high-quality, professional, descriptive, and actionable content. Be very insightful and focus on the deep psychological and usability reasons for the design. Use proper HTML formatting (e.g., <p>, <strong>, <ul>) for all text fields since they will be rendered in a Rich Text Editor.
 
 ${appContext}
 
-Additionally, you must accurately categorize the screen by selecting the most relevant UI Elements and UX Patterns from the following available lists. Return an array of the corresponding IDs. Do not make up IDs.
+Additionally, you must accurately categorize the screen by selecting the most relevant UI Elements and UX Patterns from the following available lists. Return an array of the corresponding IDs in uiElementIds and patternIds. Do not make up IDs.
+If you identify a distinct, reusable UI Element or UX Pattern on the screen that is NOT in the lists below, include its concise title in newUiElements or newPatterns so it can be added to the database.
 
 AVAILABLE UI ELEMENTS:
 ${uiElementsList}
@@ -436,6 +440,9 @@ AVAILABLE UX PATTERNS:
 ${patternsList}
 
 IMPORTANT: You MUST use the submit_screen_data tool properly. Output a real JSON object with the generated data.`,
+              cache_control: { type: 'ephemeral' },
+            },
+          ],
           messages: [
             {
               role: 'user',
@@ -463,6 +470,8 @@ IMPORTANT: You MUST use the submit_screen_data tool properly. Output a real JSON
                   whereNotToUse: { type: 'string' },
                   uiElementIds: { type: 'array', items: { type: 'string' } },
                   patternIds: { type: 'array', items: { type: 'string' } },
+                  newUiElements: { type: 'array', items: { type: 'string' }, description: 'Concise titles of any new UI Elements not in AVAILABLE UI ELEMENTS.' },
+                  newPatterns: { type: 'array', items: { type: 'string' }, description: 'Concise titles of any new UX Patterns not in AVAILABLE UX PATTERNS.' },
                 },
                 required: [
                   'uxAnalysis',
@@ -480,9 +489,56 @@ IMPORTANT: You MUST use the submit_screen_data tool properly. Output a real JSON
           tool_choice: { type: 'tool', name: 'submit_screen_data' },
         });
 
+        const usage = message.usage as any;
+        if (usage?.cache_creation_input_tokens || usage?.cache_read_input_tokens) {
+          console.log(`[Mobbin PromptCache] "${flowName}" screen ${i + 1}/${aiJobs.length} — Read: ${usage.cache_read_input_tokens || 0} tokens, Created: ${usage.cache_creation_input_tokens || 0} tokens, Uncached: ${usage.input_tokens || 0} tokens`);
+        }
+
         const toolCall = message.content.find((block: any) => block.type === 'tool_use');
         if (toolCall && toolCall.type === 'tool_use') {
           const parsedAi = toolCall.input as any;
+          const toSlug = (t: string) => t.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+
+          const uiElementIdSet = new Set<string>(
+            Array.isArray(parsedAi.uiElementIds)
+              ? parsedAi.uiElementIds.filter((id: string) => validUiElementIds.has(id))
+              : []
+          );
+          if (Array.isArray(parsedAi.newUiElements)) {
+            for (const rawTitle of parsedAi.newUiElements) {
+              const title = typeof rawTitle === 'string' ? rawTitle.trim() : '';
+              const slug = toSlug(title);
+              if (!title || !slug) continue;
+              let existing = await prisma.uiElement.findFirst({
+                where: { OR: [{ slug }, { title: { equals: title, mode: 'insensitive' } }] },
+              });
+              if (!existing) {
+                existing = await prisma.uiElement.create({ data: { title, slug } });
+              }
+              uiElementIdSet.add(existing.id);
+            }
+          }
+
+          const patternIdSet = new Set<string>(
+            Array.isArray(parsedAi.patternIds)
+              ? parsedAi.patternIds.filter((id: string) => validPatternIds.has(id))
+              : []
+          );
+          if (Array.isArray(parsedAi.newPatterns)) {
+            for (const rawTitle of parsedAi.newPatterns) {
+              const title = typeof rawTitle === 'string' ? rawTitle.trim() : '';
+              const slug = toSlug(title);
+              if (!title || !slug) continue;
+              let existing = await prisma.pattern.findFirst({
+                where: { OR: [{ slug }, { title: { equals: title, mode: 'insensitive' } }] },
+              });
+              if (!existing) {
+                existing = await prisma.pattern.create({ data: { title, slug } });
+              }
+              patternIdSet.add(existing.id);
+            }
+          }
+
           await prisma.screen.update({
             where: { id: job.screenId },
             data: {
@@ -492,11 +548,11 @@ IMPORTANT: You MUST use the submit_screen_data tool properly. Output a real JSON
               evidenceWhoWhy: parsedAi.evidenceWhoWhy || '',
               whereToUse: parsedAi.whereToUse || '',
               whereNotToUse: parsedAi.whereNotToUse || '',
-              uiElements: Array.isArray(parsedAi.uiElementIds)
-                ? { connect: parsedAi.uiElementIds.filter((id: string) => validUiElementIds.has(id)).map((id: string) => ({ id })) }
+              uiElements: uiElementIdSet.size > 0
+                ? { connect: Array.from(uiElementIdSet).map((id) => ({ id })) }
                 : undefined,
-              patterns: Array.isArray(parsedAi.patternIds)
-                ? { connect: parsedAi.patternIds.filter((id: string) => validPatternIds.has(id)).map((id: string) => ({ id })) }
+              patterns: patternIdSet.size > 0
+                ? { connect: Array.from(patternIdSet).map((id) => ({ id })) }
                 : undefined,
             },
           });
