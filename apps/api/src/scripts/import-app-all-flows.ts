@@ -204,7 +204,7 @@ async function main() {
       break;
     }
 
-    const content = await callMobbinSearchFlows(store, appName, platform, limit, page);
+    const content = await callMobbinSearchFlows(store, appName, platform, Math.min(limit, 10), page);
     const flowsText = content?.[0]?.text;
     if (!flowsText) break;
 
