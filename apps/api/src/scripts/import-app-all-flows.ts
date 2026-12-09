@@ -246,7 +246,39 @@ async function main() {
   });
 
   if (!app) {
-    let category = await prisma.category.findFirst();
+    const allCategories = await prisma.category.findMany({ select: { id: true, title: true, slug: true } });
+    let category = allCategories[0] || null;
+
+    if (aiEnabled && allCategories.length > 0) {
+      try {
+        const catNames = allCategories.map((c) => c.title).join(', ');
+        const catMsg = await anthropic.messages.create({
+          model: 'claude-3-haiku-20240307',
+          max_tokens: 40,
+          messages: [
+            {
+              role: 'user',
+              content: `Which single category best fits the app "${appName}" (${platform})? Pick an exact match from: [${catNames}], or if none fit, reply with the standard App Store category name (e.g. "Health & Fitness"). Reply with ONLY the category name.`,
+            },
+          ],
+        });
+        const chosenTitle = (catMsg.content[0] as any)?.text?.trim();
+        if (chosenTitle) {
+          const matched = allCategories.find((c) => c.title.toLowerCase() === chosenTitle.toLowerCase());
+          if (matched) {
+            category = matched;
+          } else {
+            const catSlug = slugify(chosenTitle) || 'uncategorized';
+            category =
+              (await prisma.category.findUnique({ where: { slug: catSlug } })) ||
+              (await prisma.category.create({ data: { title: chosenTitle, slug: catSlug, status: 'DRAFT' } }));
+          }
+        }
+      } catch (catErr) {
+        console.warn('Category auto-detection failed, falling back to default:', catErr);
+      }
+    }
+
     if (!category) {
       category = await prisma.category.create({
         data: { title: 'Uncategorized', slug: 'uncategorized', status: 'DRAFT' },
