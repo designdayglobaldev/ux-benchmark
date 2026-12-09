@@ -228,7 +228,7 @@ async function main() {
     }
 
     console.log(`Page ${page}: fetched ${pageFlows.length} flows (${addedOnPage} new).`);
-    if (flowsMap.size >= limit || pageFlows.length < limit) break;
+    if (flowsMap.size >= limit) break;
     await new Promise((r) => setTimeout(r, 1500));
   }
 
