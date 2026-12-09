@@ -17,9 +17,9 @@ on:
           - ios
           - android
       flow_limit:
-        description: 'Maximum number of flows to fetch from Mobbin (max 10)'
+        description: 'Maximum number of flows to fetch from Mobbin'
         required: false
-        default: '10'
+        default: '100'
         type: string
 
 jobs:
