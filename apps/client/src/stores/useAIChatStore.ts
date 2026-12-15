@@ -528,7 +528,12 @@ export const useAIChatStore = create<AIChatState>()(
                       ),
                     },
                   }));
+                } else if (event === "error") {
+                  throw new Error(
+                    data?.message || data?.error || "An error occurred while generating the AI response."
+                  );
                 } else if (event === "done") {
+                  receivedDone = true;
                   const finalSessionId = data.sessionId || newSessionId;
                   set((state) => {
                     const updatedSessions = state.sessions.map((s) =>
@@ -556,6 +561,7 @@ export const useAIChatStore = create<AIChatState>()(
             return true;
           };
 
+          let receivedDone = false;
           streamLoop: while (true) {
             let readResult: ReadableStreamReadResult<Uint8Array>;
             try {
@@ -587,6 +593,21 @@ export const useAIChatStore = create<AIChatState>()(
               try { await reader.cancel(); } catch {}
               break streamLoop;
             }
+          }
+
+          if (!receivedDone && !isStale()) {
+            if (!accumulatedText.trim()) {
+              throw new Error("The AI stream ended unexpectedly. Please try again.");
+            }
+            set((state) => ({
+              threads: {
+                ...state.threads,
+                [newSessionId]: (state.threads[newSessionId] || []).map((t) =>
+                  t.id === assistantTurnId ? { ...t, isStreaming: false } : t
+                ),
+              },
+              isLoading: false,
+            }));
           }
 
           get().fetchSessions(userId);
@@ -729,6 +750,7 @@ export const useAIChatStore = create<AIChatState>()(
           let accumulatedText = "";
           let buffer = "";
 
+          let receivedFollowUpDone = false;
           streamFollowUpLoop: while (true) {
             let readResult: ReadableStreamReadResult<Uint8Array>;
             try {
@@ -858,7 +880,12 @@ export const useAIChatStore = create<AIChatState>()(
                       ),
                     },
                   }));
+                } else if (event === "error") {
+                  throw new Error(
+                    data?.message || data?.error || "An error occurred while generating the AI response."
+                  );
                 } else if (event === "done") {
+                  receivedFollowUpDone = true;
                   // Invalidate billing so remaining tokens update dynamically
                   invalidateBillingStatus();
                   if (abortController.signal.aborted || get().activeSessionId !== activeSessionId) {
@@ -881,6 +908,20 @@ export const useAIChatStore = create<AIChatState>()(
                 }
               }
             }
+          }
+          if (!receivedFollowUpDone && !abortController.signal.aborted) {
+            if (!accumulatedText.trim()) {
+              throw new Error("The AI stream ended unexpectedly. Please try again.");
+            }
+            set((state) => ({
+              threads: {
+                ...state.threads,
+                [activeSessionId]: (state.threads[activeSessionId] || []).map((t) =>
+                  t.id === assistantTurnId ? { ...t, isStreaming: false } : t
+                ),
+              },
+              isLoading: false,
+            }));
           }
         } catch (err: any) {
           if (err.name === "AbortError") {
