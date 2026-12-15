@@ -108,6 +108,23 @@ refreshFeatureFlags();
  * - customMessage: string
  * - isLoaded: boolean (true once cache exists or API returns, so routes can show skeleton instead of real UI)
  */
+let sharedPollTimer: ReturnType<typeof setInterval> | null = null;
+
+function ensureSharedPolling() {
+  if (sharedPollTimer) return;
+  sharedPollTimer = setInterval(() => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    refreshFeatureFlags();
+  }, 30_000);
+}
+
+function stopSharedPollingIfIdle() {
+  if (listeners.length === 0 && sharedPollTimer) {
+    clearInterval(sharedPollTimer);
+    sharedPollTimer = null;
+  }
+}
+
 export function useFeatureFlag(flagKey: string, defaultEnabled = false): FeatureFlagData {
   const hasPosthogKey = !!import.meta.env.VITE_POSTHOG_KEY;
   const posthogVal = hasPosthogKey ? posthog.isFeatureEnabled(flagKey) : undefined;
@@ -145,6 +162,7 @@ export function useFeatureFlag(flagKey: string, defaultEnabled = false): Feature
     };
 
     listeners.push(update);
+    ensureSharedPolling();
 
     let unregisterPosthog: (() => void) | undefined;
     if (hasPosthogKey && posthog.onFeatureFlags) {
@@ -153,14 +171,13 @@ export function useFeatureFlag(flagKey: string, defaultEnabled = false): Feature
       });
     }
 
-    refreshFeatureFlags().then(update);
-    const interval = setInterval(() => {
-      refreshFeatureFlags();
-    }, 6000);
+    if (!hasFetchedOnce) {
+      refreshFeatureFlags().then(update);
+    }
 
     return () => {
       listeners = listeners.filter((l) => l !== update);
-      clearInterval(interval);
+      stopSharedPollingIfIdle();
       if (unregisterPosthog) {
         unregisterPosthog();
       }

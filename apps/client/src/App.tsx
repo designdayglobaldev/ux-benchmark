@@ -1,41 +1,59 @@
-import { useState } from "react";
-import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom"
+import { useState, useMemo, lazy, Suspense } from "react";
+import { BrowserRouter, Routes, Route, Outlet, Navigate, Link } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { Navbar } from "./components/Layout/Navbar"
-import { Dashboard } from "./Pages/Dashboard"
-import { Browse } from "./Pages/Browse"
-import { Benchmark } from "./Pages/Benchmark"
-import { Flows } from "./Pages/Flows"
-import { FlowDetail } from "./Pages/FlowDetail"
-import { AppPage } from "./Pages/AppPage"
-import { AppFlows } from "./Pages/AppFlows"
-import { AppScreens } from "./Pages/AppScreens"
-import { AppAllScreens } from "./Pages/AppAllScreens"
-import { Workspaces } from "./Pages/Workspaces"
-import { AIWorkspace } from "./Pages/AIWorkspace"
-import { SharedBoard } from "./Pages/SharedBoard"
-import { InspectContext } from "./contexts/InspectContext"
-import { AuthProvider } from "./contexts/AuthContext"
+import { Navbar } from "./components/Layout/Navbar";
+import { InspectContext } from "./contexts/InspectContext";
+import { AuthProvider } from "./contexts/AuthContext";
 import { UpgradeProvider } from "./contexts/UpgradeContext";
 import { OnboardingProvider } from "./contexts/OnboardingContext";
-import { Login } from "./Pages/Login"
-import { Register } from "./Pages/Register"
-import { DesignStudio } from "./Pages/DesignStudio"
 import { AppProtectedRoute } from "./components/Layout/AppProtectedRoute";
-import { lazy, Suspense } from "react";
-import { Pricing } from "./Pages/Pricing";
 import { UpgradeModal } from "./components/Pricing/UpgradeModal";
 import { useFeatureFlag } from "./hooks/useFeatureFlag";
-import { Navigate } from "react-router-dom";
 import { FeaturePlaceholder } from "./components/FeaturePlaceholder";
 import { StudioPageSkeleton } from "./components/StudioPageSkeleton";
 
-// Lazy-load protected feature components so their code and subtrees NEVER mount/evaluate when disabled
+// Lazy-load all page routes so heavy dependencies (Sandpack, Socket.IO, etc.) only load when visited
+const AIWorkspace = lazy(() => import("./Pages/AIWorkspace").then((m) => ({ default: m.AIWorkspace })));
+const Dashboard = lazy(() => import("./Pages/Dashboard").then((m) => ({ default: m.Dashboard })));
+const Browse = lazy(() => import("./Pages/Browse").then((m) => ({ default: m.Browse })));
+const Benchmark = lazy(() => import("./Pages/Benchmark").then((m) => ({ default: m.Benchmark })));
+const Flows = lazy(() => import("./Pages/Flows").then((m) => ({ default: m.Flows })));
+const FlowDetail = lazy(() => import("./Pages/FlowDetail").then((m) => ({ default: m.FlowDetail })));
+const AppPage = lazy(() => import("./Pages/AppPage").then((m) => ({ default: m.AppPage })));
+const AppFlows = lazy(() => import("./Pages/AppFlows").then((m) => ({ default: m.AppFlows })));
+const AppScreens = lazy(() => import("./Pages/AppScreens").then((m) => ({ default: m.AppScreens })));
+const AppAllScreens = lazy(() => import("./Pages/AppAllScreens").then((m) => ({ default: m.AppAllScreens })));
+const Workspaces = lazy(() => import("./Pages/Workspaces").then((m) => ({ default: m.Workspaces })));
+const SharedBoard = lazy(() => import("./Pages/SharedBoard").then((m) => ({ default: m.SharedBoard })));
+const Pricing = lazy(() => import("./Pages/Pricing").then((m) => ({ default: m.Pricing })));
+const Login = lazy(() => import("./Pages/Login").then((m) => ({ default: m.Login })));
+const Register = lazy(() => import("./Pages/Register").then((m) => ({ default: m.Register })));
+const DesignStudio = lazy(() => import("./Pages/DesignStudio").then((m) => ({ default: m.DesignStudio })));
 const LazyDesignAgentStudio = lazy(() =>
   import("./Pages/DesignAgentStudio").then((m) => ({ default: m.DesignAgentStudio }))
 );
+
+function RouteFallback() {
+  return (
+    <div className="flex-1 min-h-[60vh] flex items-center justify-center bg-black text-neutral-400 text-sm">
+      Loading...
+    </div>
+  );
+}
+
+function NotFoundPage() {
+  return (
+    <div className="flex-1 min-h-[70vh] flex flex-col items-center justify-center gap-4 bg-black text-white px-6 text-center">
+      <h1 className="text-4xl font-semibold tracking-tight">404</h1>
+      <p className="text-neutral-400 max-w-md">The page you are looking for does not exist or has been moved.</p>
+      <Link to="/" className="px-4 py-2 rounded-full bg-white text-black text-sm font-medium hover:bg-neutral-200 transition-colors">
+        Back to Home
+      </Link>
+    </div>
+  );
+}
 
 function FeatureGuard({ 
   flagKey, 
@@ -95,6 +113,7 @@ function AuthLayout() {
 
 function App() {
   const [isInspectMode, setIsInspectMode] = useState(false);
+  const inspectValue = useMemo(() => ({ isInspectMode, setIsInspectMode }), [isInspectMode]);
 
   return (
     <ErrorBoundary>
@@ -102,9 +121,10 @@ function App() {
         <AuthProvider>
           <UpgradeProvider>
             <OnboardingProvider>
-              <InspectContext.Provider value={{ isInspectMode, setIsInspectMode }}>
+              <InspectContext.Provider value={inspectValue}>
                 <BrowserRouter>
-              <Routes>
+                  <Suspense fallback={<RouteFallback />}>
+                    <Routes>
             {/* Routes with Navbar */}
             <Route element={<MainLayout />}>
               {/* AI Workspace is primary Home (/) & dedicated clean /aiworkspace/c/:id */}
@@ -156,13 +176,17 @@ function App() {
               <Route path="/register" element={<Register />} />
               <Route path="/studio" element={<DesignStudio />} />
             </Route>
-            </Routes>
-          </BrowserRouter>
-        </InspectContext.Provider>
-      </OnboardingProvider>
-    </UpgradeProvider>
-  </AuthProvider>
-    </QueryClientProvider>
+            <Route path="*" element={<MainLayout />}>
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+                    </Routes>
+                  </Suspense>
+                </BrowserRouter>
+              </InspectContext.Provider>
+            </OnboardingProvider>
+          </UpgradeProvider>
+        </AuthProvider>
+      </QueryClientProvider>
     </ErrorBoundary>
   )
 }

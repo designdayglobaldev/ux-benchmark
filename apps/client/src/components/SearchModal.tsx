@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Search, Scan, Loader2 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { OptimizedImage } from "@/components/ui/optimized-image";
 import DOMPurify from "dompurify";
@@ -61,7 +61,9 @@ export function SearchModal({
     { type: "app", title: "Airbnb", iconChar: "A", bg: "bg-pink-500", fg: "text-white" }
   ];
 
-  // Load recent searches and fetch flows on mount
+  const hasLoadedCatalogRef = useRef(false);
+
+  // Load recent searches on mount
   useEffect(() => {
     const saved = localStorage.getItem("ux_library_recent_searches");
     if (saved) {
@@ -73,12 +75,18 @@ export function SearchModal({
         } else {
           setRecentSearches(defaultRecentSearches);
         }
-      } catch (e) {
+      } catch {
         setRecentSearches(defaultRecentSearches);
       }
     } else {
       setRecentSearches(defaultRecentSearches);
     }
+  }, []);
+
+  // Defer catalog fetches until user actually opens SearchModal
+  useEffect(() => {
+    if (!open || hasLoadedCatalogRef.current) return;
+    hasLoadedCatalogRef.current = true;
 
     const fetchFlows = async () => {
       try {
@@ -119,12 +127,12 @@ export function SearchModal({
         console.error("Failed to fetch categories:", err);
       }
     };
-    
+
     fetchFlows();
     fetchPatterns();
     fetchUIElements();
     fetchCategories();
-  }, []);
+  }, [open]);
 
   const saveRecentSearch = (item: any) => {
     const query = typeof item === 'string' ? item : item.title;

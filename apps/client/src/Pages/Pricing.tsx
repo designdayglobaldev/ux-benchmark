@@ -6,6 +6,7 @@ import {
   createSubscription,
   verifyPaymentSignature,
   pollSubscriptionUntilActive,
+  loadRazorpayScript,
 } from '../lib/billing';
 import { invalidateBillingStatus } from '../hooks/queries/useBillingStatus';
 import { PaymentSuccessModal } from '../components/PaymentSuccessModal';
@@ -36,6 +37,7 @@ export function Pricing() {
     setErrorMessage(null);
 
     try {
+      await loadRazorpayScript();
       const planCode = billingCycle === 'yearly' ? 'PRO_ANNUAL' : 'PRO_MONTHLY';
       const sub = await createSubscription(planCode);
 

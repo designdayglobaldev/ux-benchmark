@@ -26,6 +26,28 @@ declare global {
   }
 }
 
+let razorpayLoadPromise: Promise<void> | null = null;
+
+export function loadRazorpayScript(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve();
+  if (window.Razorpay) return Promise.resolve();
+  if (razorpayLoadPromise) return razorpayLoadPromise;
+
+  razorpayLoadPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      razorpayLoadPromise = null;
+      reject(new Error('Failed to load Razorpay Checkout SDK'));
+    };
+    document.body.appendChild(script);
+  });
+
+  return razorpayLoadPromise;
+}
+
 export async function fetchBillingStatus(): Promise<BillingStatus | null> {
   const token = await getAuthAccessToken();
   if (!token) return null;

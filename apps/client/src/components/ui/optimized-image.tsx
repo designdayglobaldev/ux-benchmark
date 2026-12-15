@@ -27,9 +27,11 @@ export const OptimizedImage = ({
   className = "", 
   containerClassName = "",
   priority = false,
+  onError,
   ...props 
 }: OptimizedImageProps) => {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [hasError, setHasError] = useState(false);
   const optimizedSrc = getSupabaseOptimizedUrl(src, optimizationWidth, quality);
 
   const content = (
@@ -40,7 +42,12 @@ export const OptimizedImage = ({
       fetchPriority={priority ? "high" : "auto"}
       decoding="async"
       onLoad={() => setIsLoaded(true)}
-      className={`${className} transition-opacity duration-300 ease-in-out ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
+      onError={(e) => {
+        setHasError(true);
+        setIsLoaded(true);
+        onError?.(e);
+      }}
+      className={`${className} transition-opacity duration-300 ease-in-out ${isLoaded || hasError ? 'opacity-100' : 'opacity-0'}`}
       {...props}
     />
   );
