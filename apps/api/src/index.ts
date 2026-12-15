@@ -38,8 +38,6 @@ import adminOnboardingRoutes from './routes/admin-onboarding.routes';
 import { authenticateUser, verifySupabaseToken } from './middleware/auth.middleware';
 import crypto from 'crypto';
 import benchmarkRoutes from './routes/benchmark.routes';
-import './queues/workers'; // Initialize BullMQ background workers
-import { initBillingSchedulers } from './queues/workers';
 const app = express();
 
 // Trust reverse proxy (Nginx / Cloudflare) so Express and express-rate-limit correctly identify client IPs
@@ -288,12 +286,15 @@ const io = new Server(server, {
   }
 });
 
-// Configure horizontal scaling adapter via Redis Pub/Sub
+// Configure horizontal scaling adapter via Redis Pub/Sub (isolated per environment)
 try {
   const pubClient = createRedisClient();
   const subClient = pubClient.duplicate();
-  io.adapter(createAdapter(pubClient, subClient));
-  console.log('[Socket.IO] Redis adapter enabled for multi-instance broadcast.');
+  const socketIoRedisKey =
+    process.env.SOCKET_IO_REDIS_KEY ||
+    (process.env.NODE_ENV === 'production' ? 'socket.io:prod' : 'socket.io:staging');
+  io.adapter(createAdapter(pubClient, subClient, { key: socketIoRedisKey }));
+  console.log(`[Socket.IO] Redis adapter enabled (channel prefix: ${socketIoRedisKey}).`);
 } catch (err: any) {
   console.warn('[Socket.IO] Redis adapter fallback, using in-memory adapter:', err.message);
 }
@@ -463,7 +464,6 @@ io.on('connection', (socket) => {
 
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-  initBillingSchedulers().catch((err) => console.warn('Schedulers init warning:', err));
   if (typeof process.send === 'function') {
     process.send('ready');
   }

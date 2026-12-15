@@ -10,6 +10,16 @@ export const BILLING_CRON_QUEUE = 'billing-cron-jobs';
 
 export const billingCronQueue = new Queue(BILLING_CRON_QUEUE, {
   connection: createRedisClient(),
+  defaultJobOptions: {
+    removeOnComplete: {
+      age: 3600,
+      count: 100,
+    },
+    removeOnFail: {
+      age: 86400,
+      count: 200,
+    },
+  },
 });
 
 /**
@@ -163,6 +173,8 @@ export const billingCronWorker = new Worker(
   {
     connection: createRedisClient(),
     concurrency: 1,
+    removeOnComplete: { count: 100, age: 3600 },
+    removeOnFail: { count: 200, age: 86400 },
   }
 );
 

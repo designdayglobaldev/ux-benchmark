@@ -26,6 +26,25 @@ module.exports = {
       listen_timeout: 10000,
       kill_timeout: 5000,
     },
+    {
+      name: 'ux-worker',
+      script: 'apps/api/dist/worker.js',
+      cwd: './',
+      instances: 1,
+      exec_mode: 'fork',
+      watch: false,
+      max_memory_restart: '512M',
+      env: {
+        NODE_ENV: 'production',
+      },
+      error_file: './logs/worker-err.log',
+      out_file: './logs/worker-out.log',
+      merge_logs: true,
+      log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+      wait_ready: true,
+      listen_timeout: 10000,
+      kill_timeout: 15000,
+    },
   ],
 };
 
