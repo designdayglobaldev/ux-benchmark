@@ -90,7 +90,7 @@ export function SearchModal({
 
     const fetchFlows = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/flows`);
+        const res = await fetch(`${API_BASE_URL}/flows?liveOnly=true`);
         const data = await res.json();
         if (Array.isArray(data)) setFlows(data);
       } catch (err) {

@@ -40,7 +40,10 @@ export function useFlows(appId?: string) {
     queryKey: ['flows', { appId }],
     queryFn: async () => {
       const res = await api.get<Flow[]>('/flows', {
-        params: appId ? { appId } : undefined,
+        params: {
+          ...(appId ? { appId } : {}),
+          liveOnly: 'true',
+        },
       });
       // Filter out flows with no screens
       return (res.data || []).filter(
@@ -60,7 +63,10 @@ export function useFlowDetail(slugOrId?: string, appId?: string) {
     queryFn: async () => {
       if (!slugOrId) throw new Error('Flow slug or ID is required');
       const res = await api.get<Flow>(`/flows/${slugOrId}`, {
-        params: appId ? { appId } : undefined,
+        params: {
+          ...(appId ? { appId } : {}),
+          liveOnly: 'true',
+        },
       });
       return res.data;
     },

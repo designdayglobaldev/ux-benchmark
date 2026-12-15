@@ -4,7 +4,8 @@ import { canViewScreen, redactScreenForViewer, Viewer } from '../policies/can-vi
 
 export const getAllFlows = async (req: Request, res: Response) => {
   try {
-    const { appId, lite } = req.query;
+    const { appId, lite, liveOnly } = req.query;
+    const onlyLive = liveOnly === 'true';
     
     let actualAppId: string | undefined;
     
@@ -21,7 +22,15 @@ export const getAllFlows = async (req: Request, res: Response) => {
       }
     }
 
-    const whereClause = actualAppId ? { screens: { some: { appId: actualAppId } } } : {};
+    const screenFilter: any = {
+      ...(actualAppId ? { appId: actualAppId } : {}),
+      ...(onlyLive ? { status: 'LIVE', app: { status: 'LIVE' } } : {}),
+    };
+
+    const whereClause: any = {
+      ...(onlyLive ? { status: 'LIVE', screens: { some: screenFilter } } : {}),
+      ...(!onlyLive && actualAppId ? { screens: { some: { appId: actualAppId } } } : {}),
+    };
 
     // Lite mode for dropdowns (id, name only)
     if (lite === 'true') {
@@ -47,6 +56,7 @@ export const getAllFlows = async (req: Request, res: Response) => {
           where: { appId: actualAppId }
         } : false,
         screens: {
+          where: Object.keys(screenFilter).length > 0 ? screenFilter : undefined,
           orderBy: { screenNo: 'asc' },
           select: {
             id: true,
@@ -62,6 +72,7 @@ export const getAllFlows = async (req: Request, res: Response) => {
                 name: true,
                 appLogo: true,
                 slug: true,
+                status: true,
                 isPremium: true,
                 previewLimit: true,
                 category: { select: { title: true, slug: true } }
@@ -140,11 +151,18 @@ export const getAllFlows = async (req: Request, res: Response) => {
 export const getFlowById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { appId } = req.query;
+    const { appId, liveOnly } = req.query;
+    const onlyLive = liveOnly === 'true';
+
+    const detailScreenFilter: any = {
+      ...(appId ? { appId: String(appId) } : {}),
+      ...(onlyLive ? { status: 'LIVE', app: { status: 'LIVE' } } : {}),
+    };
     
     const flow = await prisma.flow.findFirst({
       where: {
-        OR: [{ id }, { slug: id }]
+        OR: [{ id }, { slug: id }],
+        ...(onlyLive ? { status: 'LIVE' } : {}),
       },
       select: {
         id: true,
@@ -155,7 +173,7 @@ export const getFlowById = async (req: Request, res: Response) => {
         createdAt: true,
         updatedAt: true,
         screens: {
-          where: appId ? { appId: String(appId) } : undefined,
+          where: Object.keys(detailScreenFilter).length > 0 ? detailScreenFilter : undefined,
           orderBy: { screenNo: 'asc' },
           select: {
             id: true,
@@ -170,6 +188,7 @@ export const getFlowById = async (req: Request, res: Response) => {
                 id: true,
                 name: true,
                 slug: true,
+                status: true,
                 appLogo: true,
                 isPremium: true,
                 previewLimit: true,
