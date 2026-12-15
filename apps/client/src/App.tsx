@@ -22,6 +22,7 @@ import { UpgradeProvider } from "./contexts/UpgradeContext";
 import { OnboardingProvider } from "./contexts/OnboardingContext";
 import { Login } from "./Pages/Login"
 import { Register } from "./Pages/Register"
+import { DesignStudio } from "./Pages/DesignStudio"
 import { AppProtectedRoute } from "./components/Layout/AppProtectedRoute";
 import { lazy, Suspense } from "react";
 import { Pricing } from "./Pages/Pricing";
@@ -153,6 +154,7 @@ function App() {
             <Route element={<AuthLayout />}>
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/studio" element={<DesignStudio />} />
             </Route>
             </Routes>
           </BrowserRouter>

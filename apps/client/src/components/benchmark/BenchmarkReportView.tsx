@@ -1,5 +1,7 @@
-import { Loader2 } from 'lucide-react';
+import { AlertTriangle, Loader2, ShieldAlert, ExternalLink } from 'lucide-react';
 import { Sandpack } from "@codesandbox/sandpack-react";
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export interface BenchmarkReportData {
   industry?: string;
@@ -7,6 +9,45 @@ export interface BenchmarkReportData {
   screenType?: string;
   summary?: string;
   overallAlignment?: string;
+  businessSummary?: {
+    overallScore: number;
+    conversionReadiness: number;
+    trustScore: number;
+    speedToValue: number;
+    peerComparisonText: string;
+    topRisks: Array<{
+      id: string;
+      title: string;
+      dimension: string;
+      status: 'PARTIAL' | 'FAIL';
+      businessRisk: string;
+      researchCitation: string;
+      devAction: string;
+    }>;
+    quickWins: Array<{
+      id: string;
+      title: string;
+      dimension: string;
+      status: 'PARTIAL' | 'FAIL';
+      businessRisk: string;
+      researchCitation: string;
+      devAction: string;
+    }>;
+  };
+  checks?: Array<{
+    id: string;
+    status: 'PASS' | 'PARTIAL' | 'FAIL';
+    observation: string;
+  }>;
+  complianceNotes?: Array<{
+    title: string;
+    detail: string;
+    severity: 'high' | 'medium' | 'info';
+  }>;
+  citedSources?: Array<{
+    title: string;
+    url: string;
+  }>;
   snapshot?: {
     strongConventions?: string[];
     notableDifferences?: string[];
@@ -89,8 +130,99 @@ export function BenchmarkReportView({
   isGeneratingDesign,
   improvedDesignCode,
 }: BenchmarkReportViewProps) {
+  const biz = benchmarkData.businessSummary;
+
   return (
     <>
+      {biz && (
+        <div className="flex flex-col gap-4 mb-10">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="p-4 rounded-xl border border-white/10 bg-white/5">
+              <div className="text-xs text-zinc-400">Overall Readiness</div>
+              <div className="text-2xl font-bold text-white mt-1">{biz.overallScore}/100</div>
+            </div>
+            <div className="p-4 rounded-xl border border-white/10 bg-white/5">
+              <div className="text-xs text-zinc-400">Conversion Readiness</div>
+              <div className="text-2xl font-bold text-white mt-1">{biz.conversionReadiness}/100</div>
+            </div>
+            <div className="p-4 rounded-xl border border-white/10 bg-white/5">
+              <div className="text-xs text-zinc-400">Trust & Credibility</div>
+              <div className="text-2xl font-bold text-white mt-1">{biz.trustScore}/100</div>
+            </div>
+            <div className="p-4 rounded-xl border border-white/10 bg-white/5">
+              <div className="text-xs text-zinc-400">Speed to Value</div>
+              <div className="text-2xl font-bold text-white mt-1">{biz.speedToValue}/100</div>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-sm text-zinc-300">
+            {biz.peerComparisonText}
+          </div>
+
+          {biz.topRisks.length > 0 && (
+            <div className="flex flex-col gap-2.5">
+              <h3 className="text-sm font-semibold text-white flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-amber-400" />
+                Top Business & Drop-Off Risks
+              </h3>
+              {biz.topRisks.map((risk) => (
+                <div key={risk.id} className="p-4 rounded-xl border border-white/10 bg-white/5 flex flex-col gap-1">
+                  <div className="text-sm font-medium text-white">{risk.businessRisk}</div>
+                  <div className="text-xs text-zinc-400">{risk.researchCitation}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {benchmarkData.complianceNotes && benchmarkData.complianceNotes.length > 0 && (
+            <Card className="bg-white/5 border-white/10 text-white">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-rose-400" />
+                  Compliance, Security & Regional Rules
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                {benchmarkData.complianceNotes.map((note, idx) => (
+                  <div key={idx} className="p-3 rounded-lg bg-black/30 border border-white/10 flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-white">{note.title}</span>
+                      <Badge
+                        variant={note.severity === 'high' ? 'destructive' : 'secondary'}
+                        className="text-[10px] uppercase"
+                      >
+                        {note.severity}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-zinc-400">{note.detail}</p>
+                  </div>
+                ))}
+
+                {benchmarkData.citedSources && benchmarkData.citedSources.length > 0 && (
+                  <div className="pt-2 border-t border-white/10 flex flex-wrap gap-2">
+                    <span className="text-xs text-zinc-400 mr-1 self-center">Sources:</span>
+                    {benchmarkData.citedSources.map((src, idx) => (
+                      <a
+                        key={idx}
+                        href={src.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex"
+                      >
+                        <Badge variant="outline" className="text-xs text-zinc-300 border-white/15 hover:bg-white/10 gap-1">
+                          {src.title}
+                          <ExternalLink className="w-3 h-3" />
+                        </Badge>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
       {/* Metadata */}
       <div className="flex flex-col gap-3.5 mb-10">
         <div className="flex gap-2 text-[14px]">

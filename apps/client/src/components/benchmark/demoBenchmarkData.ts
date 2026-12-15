@@ -1,4 +1,32 @@
 export const DEMO_BENCHMARK_REPORT = {
+  "businessSummary": {
+    "overallScore": 74,
+    "conversionReadiness": 78,
+    "trustScore": 68,
+    "speedToValue": 75,
+    "peerComparisonText": "Benchmarked against 5 Fintech apps (including PayPal, Venmo, Cash App). Average Fintech transfer flow length: 4 screens.",
+    "topRisks": [
+      {
+        "id": "demo_risk_1",
+        "title": "No Live Amount-Editing Affordance",
+        "dimension": "conversion",
+        "status": "PARTIAL",
+        "businessRisk": "Users may hesitate or mis-tap trying to edit the $100 amount, adding friction right before payment confirmation.",
+        "researchCitation": "NN/g: Clear visual affordances on primary inputs reduce task hesitation by up to 35%.",
+        "devAction": "Add a blinking text cursor or edit icon beside the hero amount."
+      },
+      {
+        "id": "demo_risk_2",
+        "title": "Source Account Balance Hierarchy",
+        "dimension": "trust",
+        "status": "PARTIAL",
+        "businessRisk": "Low visual emphasis on available balance ($5000) reduces pre-transaction confidence for bank-linked transfers.",
+        "researchCitation": "Baymard Institute: 18% of users abandon flows when trust and reassurance cues are unclear.",
+        "devAction": "Increase font-weight and contrast on the available balance label."
+      }
+    ],
+    "quickWins": []
+  },
   "commonPatterns": [
     {
       "title": "Source Account / Funding Instrument Visibility Below Keypad",

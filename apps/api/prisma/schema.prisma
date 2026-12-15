@@ -739,3 +739,16 @@ model ScreenJourney {
   @@unique([buildId, screenId])
   @@index([buildId, appId, journeySlug, stepNo])
 }
+
+model BenchmarkCache {
+  id            String   @id @default(uuid())
+  imageHash     String
+  rubricVersion String
+  flowType      String
+  categoryId    String?
+  result        Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([imageHash, rubricVersion])
+}

@@ -37,6 +37,7 @@ import onboardingRoutes from './routes/onboarding.routes';
 import adminOnboardingRoutes from './routes/admin-onboarding.routes';
 import { authenticateUser } from './middleware/auth.middleware';
 import crypto from 'crypto';
+import benchmarkRoutes from './routes/benchmark.routes';
 import './queues/workers'; // Initialize BullMQ background workers
 import { initBillingSchedulers } from './queues/workers';
 const app = express();
@@ -182,6 +183,7 @@ app.use('/api/v1/billing', billingRouter);
 app.use('/api/v1/admin', adminBillingRouter);
 app.use('/api/v1/onboarding', onboardingRoutes);
 app.use('/api/v1/admin/onboarding', adminOnboardingRoutes);
+app.use('/api/v1/benchmark', benchmarkRoutes);
 
 const PORT = process.env.PORT || 4000;
 

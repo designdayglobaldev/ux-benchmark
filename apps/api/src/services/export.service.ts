@@ -17,9 +17,12 @@ export class ExportService {
       return text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
     };
 
+    const cleanText = (s?: string | null): string =>
+      (s || '').replace(/\s*[—–]\s*/g, ', ');
+
     const parseLine = (line: string): TextRun[] => {
       if (!line) return [];
-      const parts = line.split(/(?:<strong>|<b>)(.*?)(?:<\/strong>|<\/b>)/gi);
+      const parts = cleanText(line).split(/(?:<strong>|<b>)(.*?)(?:<\/strong>|<\/b>)/gi);
       return parts.map((part, index) => {
         if (!part) return null;
         return new TextRun({ text: part, bold: index % 2 === 1 });
@@ -55,6 +58,78 @@ export class ExportService {
 
     // --- AI Analysis Report ---
     if (benchmarkData) {
+      const scores = benchmarkData.businessSummary?.scores || (benchmarkData.businessSummary?.overallScore !== undefined ? benchmarkData.businessSummary : null) || benchmarkData.deterministicRubric?.scores || benchmarkData.scores;
+      if (scores) {
+        sections.push(
+          new Paragraph({
+            text: "Readiness Scorecard",
+            heading: HeadingLevel.HEADING_1,
+            pageBreakBefore: true,
+            spacing: { before: 200, after: 160 }
+          }),
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [
+              new TableRow({
+                children: ['Overall Readiness', 'Conversion Readiness', 'Trust & Credibility', 'Speed to Value'].map(
+                  (label) =>
+                    new TableCell({
+                      children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: label, bold: true, size: 20 })] })],
+                    })
+                ),
+              }),
+              new TableRow({
+                children: [
+                  `${scores.overall ?? scores.overallScore ?? scores.overallReadiness ?? '-'}/100`,
+                  `${scores.conversionReadiness ?? '-'}/100`,
+                  `${scores.trustAndCredibility ?? '-'}/100`,
+                  `${scores.speedToValue ?? '-'}/100`,
+                ].map(
+                  (val) =>
+                    new TableCell({
+                      children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: val, bold: true, size: 26, color: '1155CC' })] })],
+                    })
+                ),
+              }),
+            ],
+          })
+        );
+      }
+
+      const risks = benchmarkData.businessSummary?.topRisks || benchmarkData.deterministicRubric?.businessRisks || benchmarkData.businessRisks || [];
+      if (Array.isArray(risks) && risks.length > 0) {
+        sections.push(
+          new Paragraph({
+            text: "Top Business & Drop-Off Risks",
+            heading: HeadingLevel.HEADING_2,
+            spacing: { before: 240, after: 120 }
+          }),
+          ...risks.map((r: any) =>
+            new Paragraph({
+              children: parseLine(`• ${typeof r === 'string' ? r : `${r.title || r.risk || ''}: ${r.impact || r.citation || r.description || r.detail || ''}`}`),
+              spacing: { after: 80 }
+            })
+          )
+        );
+      }
+
+      const compliance = benchmarkData.complianceNotes || benchmarkData.complianceRisks || benchmarkData.compliance || [];
+      if (Array.isArray(compliance) && compliance.length > 0) {
+        sections.push(
+          new Paragraph({
+            text: "Compliance, Security & Regional Rules",
+            heading: HeadingLevel.HEADING_2,
+            spacing: { before: 240, after: 120 }
+          }),
+          ...compliance.map((c: any) =>
+            new Paragraph({
+              children: parseLine(`• ${c.title || ''} (${c.severity || 'info'}): ${c.detail || c.description || ''}`),
+              spacing: { after: 80 }
+            })
+          )
+        );
+      }
+
       sections.push(
         new Paragraph({
           text: "Executive Summary",

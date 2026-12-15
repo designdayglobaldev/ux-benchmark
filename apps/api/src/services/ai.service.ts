@@ -450,12 +450,14 @@ IMPORTANT: You MUST use the submit_comparison tool properly. Do NOT stringify th
     const img = extractImageDetails(imageBase64);
     const anthropic = getAnthropicClient();
 
-    const [categories, flows] = await Promise.all([
+    const [categories, subcategories, flows] = await Promise.all([
       prisma.category.findMany({ select: { id: true, title: true } }),
+      prisma.subcategory.findMany({ select: { id: true, title: true, categoryId: true } }),
       prisma.flow.findMany({ select: { id: true, name: true } })
     ]);
 
     const categoriesList = categories.map(c => `- ${c.title} (ID: ${c.id})`).join('\n');
+    const subcategoriesList = subcategories.map(s => `- ${s.title} (ID: ${s.id}, CategoryID: ${s.categoryId})`).join('\n');
     const flowsList = flows.map(f => `- ${f.name} (ID: ${f.id})`).join('\n');
 
     const message = await anthropic.messages.create({
@@ -466,6 +468,9 @@ Your job is to categorize this screen into ONE Category and ONE Flow from our da
 
 AVAILABLE CATEGORIES:
 ${categoriesList}
+
+AVAILABLE SUBCATEGORIES (pick one matching the chosen CategoryID if applicable, otherwise omit):
+${subcategoriesList}
 
 AVAILABLE FLOWS:
 ${flowsList}
@@ -488,8 +493,9 @@ IMPORTANT: You MUST use the submit_detected_context tool to output the JSON resp
             type: "object",
             properties: {
               categoryId: { type: "string", description: "The ID of the best matching category from the available list." },
+              subcategoryId: { type: "string", description: "Optional ID of the best matching subcategory belonging to the chosen category, if any exist." },
               flowId: { type: "string", description: "The ID of the best matching flow from the available list." },
-              screenType: { type: "string", description: "A generic, descriptive name for the type of screen (e.g., 'Login', 'Account Creation', 'Settings Dashboard')." }
+              screenType: { type: "string", description: "A rich, descriptive summary of the screen type, key UI elements, and user action (e.g., 'Enter Amount screen with numeric keypad, currency display, account selector, and Proceed to Pay button')." }
             },
             required: ["categoryId", "flowId", "screenType"]
           }
@@ -518,138 +524,66 @@ IMPORTANT: You MUST use the submit_detected_context tool to output the JSON resp
     const userImg = extractImageDetails(imageBase64);
     const anthropic = getAnthropicClient();
 
-    // 1. Fetch candidate apps
+    // 1. Fetch all candidate apps in the category (no Claude vision call needed here)
     const availableApps = await prisma.app.findMany({
-      where: { categoryId, subcategoryId },
-      select: { id: true, name: true, description: true, tags: true }
+      where: { categoryId },
+      select: { id: true }
     });
 
     if (availableApps.length === 0) {
-      throw new Error('No apps found in this category and subcategory.');
+      throw new Error('No apps found in this category.');
     }
 
-    const appSelectionPrompt = `You are an expert UX researcher. The user has uploaded a UI screen.
-Here is a list of available apps in this specific category:
-${JSON.stringify(availableApps, null, 2)}
+    const selectedAppIds = availableApps.map(a => a.id);
 
-Your task is to analyze the uploaded screen to determine what type of app it is. Then, based on the descriptions and tags of the available apps, pick up to 5 apps that are the MOST structurally and functionally similar to the uploaded screen.
-Output your selection as a JSON array of app IDs using the tool.`;
+    // 2. Fetch screens for chosen flow, ranked by CognitiveSearchEngine
+    const [candidateScreensRaw, cogResult] = await Promise.all([
+      prisma.screen.findMany({
+        where: {
+          appId: { in: selectedAppIds },
+          flowId: flowId
+        },
+        include: { app: { select: { name: true } } }
+      }),
+      CognitiveSearchEngine.search({ prompt: screenType || 'main screen', limit: 50 }).catch(() => null),
+    ]);
 
-    const appSelectionMessage = await anthropic.messages.create({
-      model: 'claude-sonnet-5',
-      max_tokens: 1024,
-      system: "You are a helpful AI that selects the most relevant apps.",
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: userImg.mediaType, data: userImg.data } },
-            { type: 'text', text: appSelectionPrompt }
-          ]
+    const cogRankMap = new Map<string, number>();
+    if (cogResult?.flows) {
+      let rank = 0;
+      for (const fl of cogResult.flows) {
+        for (const sc of fl.screens || []) {
+          if (sc.id && !cogRankMap.has(sc.id)) cogRankMap.set(sc.id, rank++);
         }
-      ],
-      tools: [
-        {
-          name: "select_apps",
-          description: "Select the most relevant app IDs",
-          input_schema: {
-            type: "object",
-            properties: {
-              selectedAppIds: {
-                type: "array",
-                items: { type: "string" },
-                description: "List of selected app IDs (max 5)"
-              }
-            },
-            required: ["selectedAppIds"]
-          }
-        }
-      ],
-      tool_choice: { type: "tool", name: "select_apps" }
-    });
-
-    const appSelectToolCall = appSelectionMessage.content.find((block) => block.type === 'tool_use');
-    let selectedAppIds: string[] = [];
-    if (appSelectToolCall && appSelectToolCall.type === 'tool_use') {
-      selectedAppIds = (appSelectToolCall.input as any).selectedAppIds || [];
+      }
     }
 
-    if (selectedAppIds.length === 0) {
-      selectedAppIds = availableApps.slice(0, 5).map(a => a.id);
-    }
-
-    // 2. Fetch screens for chosen flow
-    const candidateScreens = await prisma.screen.findMany({
-      where: {
-        appId: { in: selectedAppIds },
-        flowId: flowId
-      },
-      include: { app: { select: { name: true } } }
+    const candidateScreens = [...candidateScreensRaw].sort((a, b) => {
+      const rA = cogRankMap.has(a.id) ? cogRankMap.get(a.id)! : Number.MAX_SAFE_INTEGER;
+      const rB = cogRankMap.has(b.id) ? cogRankMap.get(b.id)! : Number.MAX_SAFE_INTEGER;
+      return rA - rB;
     });
 
     if (candidateScreens.length === 0) {
       throw new Error('No screens found for this flow in similar apps.');
     }
 
-    const screenMetadata = candidateScreens.map(s => ({
-      id: s.id,
-      appName: s.app?.name || 'Unknown',
-      screenName: s.name,
-      description: s.uxAnalysis ? s.uxAnalysis.replace(/<[^>]*>?/gm, '').substring(0, 150) + '...' : ''
-    }));
-
-    const screenSelectionPrompt = `You are an expert UX researcher. The user has uploaded a screen of type: "${screenType || 'Unknown'}".
-Here is a list of candidate screens available from the selected competitor apps:
-${JSON.stringify(screenMetadata, null, 2)}
-
-Your task is to select exactly ONE screen per unique app (appName) that is most functionally and visually similar to the uploaded screen (i.e. pick the "real" main screen, and avoid meaningless sub-menus or loading states).
-Output your selection as a JSON array of screen IDs using the tool.`;
-
-    const screenSelectionMessage = await anthropic.messages.create({
-      model: 'claude-sonnet-5',
-      max_tokens: 1024,
-      system: "You are a helpful AI that selects the most relevant screens.",
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: userImg.mediaType, data: userImg.data } },
-            { type: 'text', text: screenSelectionPrompt }
-          ]
-        }
-      ],
-      tools: [
-        {
-          name: "select_screens",
-          description: "Select the most relevant screen IDs",
-          input_schema: {
-            type: "object",
-            properties: {
-              selectedIds: {
-                type: "array",
-                items: { type: "string" },
-                description: "List of selected screen IDs (exactly 1 per app)"
-              }
-            },
-            required: ["selectedIds"]
-          }
-        }
-      ],
-      tool_choice: { type: "tool", name: "select_screens" }
-    });
-
-    const selectToolCall = screenSelectionMessage.content.find((block) => block.type === 'tool_use');
-    let finalScreenIds: string[] = [];
-    if (selectToolCall && selectToolCall.type === 'tool_use') {
-      finalScreenIds = (selectToolCall.input as any).selectedIds || [];
+    // Pick top 1 screen per unique app matched by CognitiveSearchEngine (up to 7)
+    const seenApps = new Set<string>();
+    const finalScreenIds: string[] = [];
+    for (const s of candidateScreens) {
+      if (cogRankMap.has(s.id) && !seenApps.has(s.appId)) {
+        seenApps.add(s.appId);
+        finalScreenIds.push(s.id);
+        if (finalScreenIds.length >= 7) break;
+      }
     }
-
-    if (finalScreenIds.length === 0) {
-      const uniqueApps = new Set();
+    if (finalScreenIds.length < 3) {
       for (const s of candidateScreens) {
-        if (!uniqueApps.has(s.app?.name)) {
-          uniqueApps.add(s.app?.name);
+        if (!seenApps.has(s.appId)) {
+          seenApps.add(s.appId);
           finalScreenIds.push(s.id);
+          if (finalScreenIds.length >= 5) break;
         }
       }
     }
@@ -686,14 +620,15 @@ You will be provided with:
 1. The User's Design (Image 1)
 2. Up to 5 competitor benchmark designs (Images 2-6)
 
-Your goal is to conduct a highly structured UX audit by outputting the specific requested JSON structure using the tool.
-Keep all text fields concise, actionable, and focused purely on UX/UI design heuristics. Do not write generic fluff.
+Your goal is to conduct a highly structured, Principal Product Designer-level UX audit by outputting the specific requested JSON structure using the tool.
+Write with clarity, specificity, and concrete UX/conversion impact. Reference exact UI elements from the uploaded screen and the competitor benchmarks.
+STRICT STYLE RULE: NEVER use em-dashes (—) or en-dashes (–) anywhere in your output. Use commas, periods, colons, or parentheses instead.
 CRITICAL INSTRUCTION FOR EVIDENCE & CONFIDENCE:
 When providing 'evidence', you MUST count the exact number of benchmark screens that exhibit this pattern (e.g. '4/5 benchmark apps use a floating action button'). Do NOT invent numbers outside the provided benchmarks.
 When calculating 'confidence', base it mathematically on the consistency across the provided benchmark screens. For example:
-- High — [Percentage]% (80-100% adherence among benchmarks + strong UX principle)
-- Medium — [Percentage]% (50-80% adherence)
-- Low — [Percentage]% (Under 50% adherence or conflicting patterns)
+- High: [Percentage]% (80-100% adherence among benchmarks + strong UX principle)
+- Medium: [Percentage]% (50-80% adherence)
+- Low: [Percentage]% (Under 50% adherence or conflicting patterns)
 
 CRITICAL INSTRUCTION FOR METRICS:
 The four metrics for commonPatterns are out of 10. For each metric, you MUST provide the integer score AND a 'reasoning' string explaining exactly why you gave that score.
@@ -702,10 +637,21 @@ CRITICAL INSTRUCTION FOR OPPORTUNITIES AND PATTERNS:
 You MUST fully populate the 'opportunities' array with at least 3 detailed, actionable items. Do NOT return an empty array.
 You MUST fully populate the 'commonPatterns' array with at least 3 patterns.`;
 
+    const liveWebResearch = await this.runWebSearchAgent(
+      anthropic,
+      `UX design benchmarks, conversion metrics, and best practices for "${screenType || 'screen'}"`
+    ).catch(() => '');
+
     const message = await anthropic.messages.create({
       model: 'claude-sonnet-5',
       max_tokens: 8192,
-      system: systemPrompt,
+      system: [
+        {
+          type: 'text',
+          text: systemPrompt,
+          cache_control: { type: 'ephemeral' }
+        }
+      ],
       messages: [
         {
           role: 'user',
@@ -713,6 +659,7 @@ You MUST fully populate the 'commonPatterns' array with at least 3 patterns.`;
             { type: 'text', text: 'Image 1: User Design' },
             { type: 'image', source: { type: 'base64', media_type: userImg.mediaType, data: userImg.data } },
             ...imageContents,
+            ...(liveWebResearch ? [{ type: 'text' as const, text: `LIVE WEB UX RESEARCH & BENCHMARKS (cite relevant findings/URLs in your report):\n${liveWebResearch}` }] : []),
             { type: 'text', text: 'Please generate the UX benchmark report JSON via the tool.' }
           ]
         }
