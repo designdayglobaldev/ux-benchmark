@@ -27,8 +27,9 @@ export function Login() {
     try {
       loginSchema.parse({ email, password });
     } catch (err: any) {
-      if (err && err.errors && err.errors.length > 0) {
-        setError(err.errors[0].message);
+      const firstIssue = err?.issues?.[0] ?? err?.errors?.[0];
+      if (firstIssue?.message) {
+        setError(firstIssue.message);
       } else {
         setError("Invalid input");
       }
@@ -36,16 +37,21 @@ export function Login() {
       return;
     }
 
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    if (signInError) {
-      setError(signInError.message);
+      if (signInError) {
+        setError(signInError.message);
+        setLoading(false);
+      } else {
+        navigate("/");
+      }
+    } catch (err: any) {
+      setError(err?.message || "Unable to sign in right now. Please try again.");
       setLoading(false);
-    } else {
-      navigate("/");
     }
   };
 

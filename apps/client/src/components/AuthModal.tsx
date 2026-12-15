@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { supabase } from '../lib/supabase';
+import { API_BASE_URL } from '../utils/api';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -35,8 +36,7 @@ export function AuthModal({ isOpen, onOpenChange, defaultMode = 'login' }: AuthM
         onOpenChange(false);
       } else {
         // Request Beta
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-        const res = await fetch(`${apiUrl}/api/v1/auth/waitlist`, {
+        const res = await fetch(`${API_BASE_URL}/auth/waitlist`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name, email }),

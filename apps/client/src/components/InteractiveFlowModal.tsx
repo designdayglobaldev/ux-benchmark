@@ -3,6 +3,7 @@ import { type ScreenType } from "@/hooks/useAppDetails";
 import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigate, useParams } from "react-router-dom";
+import DOMPurify from "dompurify";
 
 interface Flow {
     id: string;
@@ -86,7 +87,7 @@ export function InteractiveFlowModal({ isOpen, onClose, flow, appSlug }: Interac
                                         {screen.uxAnalysis ? (
                                             <div 
                                                 className="text-[13px] text-white leading-relaxed line-clamp-4 [&>p]:m-0 relative z-10"
-                                                dangerouslySetInnerHTML={{ __html: screen.uxAnalysis }} 
+                                                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(screen.uxAnalysis) }} 
                                             />
                                         ) : (
                                             <p className="text-[13px] text-white leading-relaxed line-clamp-4 relative z-10">

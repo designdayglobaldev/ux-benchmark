@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBoardDetails } from "@/hooks/queries/useWorkspaces";
-import api from "@/utils/api";
+import api, { API_ORIGIN, getAuthAccessToken } from "@/utils/api";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -32,19 +32,7 @@ interface TagPerson {
 
 const formatMemberName = (email?: string) => {
   if (!email) return "Member";
-  const knownNames: Record<string, string> = {
-    'satyajitpujapanda9@gmail.com': 'Satyajit Pujapanda',
-    'pujapandasatyajit@gmail.com': 'Satyajit Pujapanda',
-    'shyamsundarpujapanda998@gmail.com': 'Shyam Sundar',
-    'sanand@designday.net': 'Sanand',
-    'harshadachapre1@gmail.com': 'Harshada Chapre',
-    'sriramganji1@gmail.com': 'Sriram Ganji',
-    'jayakiruthika01@gmail.com': 'Jaya Kiruthika',
-    'admin@designday.io': 'DesignDay Admin'
-  };
   const lower = email.toLowerCase().trim();
-  if (knownNames[lower]) return knownNames[lower];
-
   const username = lower.split('@')[0];
   const cleaned = username
     .replace(/[0-9]/g, '')
@@ -134,8 +122,7 @@ export function SharedBoard() {
     
     let logo = app.appLogo || app.appThumbnail || app.logoUrl || KNOWN_APP_LOGOS[nameKey] || KNOWN_APP_LOGOS[slugKey];
     if (logo && !logo.startsWith('http') && !logo.startsWith('data:')) {
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-      logo = `${apiUrl}${logo.startsWith('/') ? '' : '/'}${logo}`;
+      logo = `${API_ORIGIN}${logo.startsWith('/') ? '' : '/'}${logo}`;
     }
     return logo;
   };
@@ -208,40 +195,48 @@ export function SharedBoard() {
   }, [cachedBoard]);
 
   useEffect(() => {
+    let isCancelled = false;
+    let socket: Socket | null = null;
 
-    const rawUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-    let socketUrl = rawUrl;
-    try {
-      const parsed = new URL(rawUrl);
-      socketUrl = parsed.origin;
-    } catch {
-      socketUrl = rawUrl.replace(/\/api\/v1\/?$/, '');
-    }
-    const socket = io(socketUrl);
-    socketRef.current = socket;
+    const connectSocket = async () => {
+      const token = await getAuthAccessToken();
+      if (isCancelled) return;
 
-    socket.on('connect', () => {
-      console.log('Socket connected to board:', boardId);
-      socket.emit('join-board', boardId);
-    });
+      socket = io(API_ORIGIN, {
+        auth: token ? { token } : undefined,
+      });
+      socketRef.current = socket;
 
-    socket.on('connect_error', (err) => {
-      console.error('Socket connection error:', err);
-    });
+      socket.on('connect', () => {
+        socket?.emit('join-board', boardId);
+      });
 
-    socket.on('chat-message', (msg: any) => {
-      setMessages(prev => [...prev, msg]);
-      if (msg.user?.email === 'Zibo AI') {
-        setIsAiTyping(false);
-      }
-    });
+      socket.on('connect_error', (err) => {
+        console.error('Socket connection error:', err);
+      });
 
-    socket.on('ai-typing', () => {
-      setIsAiTyping(true);
-    });
+      socket.on('chat-message', (msg: any) => {
+        setMessages(prev => [...prev, msg]);
+        if (msg.user?.email === 'Zibo AI') {
+          setIsAiTyping(false);
+        }
+      });
+
+      socket.on('ai-typing', () => {
+        setIsAiTyping(true);
+      });
+    };
+
+    connectSocket();
 
     return () => {
-      socket.disconnect();
+      isCancelled = true;
+      if (socket) {
+        socket.disconnect();
+      }
+      if (socketRef.current === socket) {
+        socketRef.current = null;
+      }
     };
   }, [boardId]);
 
@@ -345,7 +340,7 @@ export function SharedBoard() {
         appName: item.screen?.app?.name || "App",
         imageUrl: item.screen?.imageUrl?.startsWith('http')
           ? item.screen.imageUrl
-          : `${import.meta.env.VITE_API_URL || 'http://localhost:4000'}${item.screen?.imageUrl?.startsWith('/') ? '' : '/'}${item.screen?.imageUrl}`,
+          : `${API_ORIGIN}${item.screen?.imageUrl?.startsWith('/') ? '' : '/'}${item.screen?.imageUrl}`,
         appLogo: resolveAppLogo(item.screen?.app)
       }))
     : [];

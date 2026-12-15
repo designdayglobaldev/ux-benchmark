@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import type { ChatTurn, AssistantTurnPayload } from "../types/ai-chat.types";
 import { defaultDemoData } from "../components/AIResearchResults";
 import { invalidateBillingStatus } from "../hooks/queries/useBillingStatus";
+import { authFetch } from "../utils/api";
 
 export interface ChatSessionMeta {
   id: string;
@@ -32,16 +33,16 @@ interface AIChatState {
   abortCurrentTurn: () => void;
   deleteSession: (sessionId: string) => Promise<void>;
   clearActiveSession: () => void;
+  resetStore: () => void;
 }
 
-const getApiPrefix = () => {
-  if (import.meta.env.PROD) {
-    return "/api/v1";
-  }
-  const rawApiUrl = import.meta.env.VITE_API_URL || "http://localhost:4000/api/v1";
-  const baseApi = rawApiUrl.replace(/\/$/, "");
-  return baseApi.includes("/api/v1") ? baseApi : `${baseApi}/api/v1`;
-};
+function buildStreamErrorMessage(status: number, serverMsg?: string): string {
+  if (serverMsg) return serverMsg;
+  if (status === 401) return "Please sign in to continue using AI Workspace.";
+  if (status === 402) return "You don't have enough credits to run this request. Please upgrade or top up your plan.";
+  if (status === 429) return "You're sending requests too quickly. Please wait a moment and try again.";
+  return "Something went wrong while generating a response. Please try again.";
+}
 
 export const useAIChatStore = create<AIChatState>()(
   persist(
@@ -63,6 +64,18 @@ export const useAIChatStore = create<AIChatState>()(
       clearActiveSession: () => {
         if (get().activeSessionId === null) return;
         set({ activeSessionId: null });
+      },
+
+      resetStore: () => {
+        const controller = get().activeAbortController;
+        if (controller) controller.abort();
+        set({
+          sessions: [],
+          activeSessionId: null,
+          threads: {},
+          isLoading: false,
+          activeAbortController: null,
+        });
       },
 
       abortCurrentTurn: () => {
@@ -90,9 +103,8 @@ export const useAIChatStore = create<AIChatState>()(
       // 1. Load User Sessions for Sidebar
       fetchSessions: async (userId) => {
         try {
-          const prefix = getApiPrefix();
-          const url = userId ? `${prefix}/ai/sessions?userId=${userId}` : `${prefix}/ai/sessions`;
-          const res = await fetch(url);
+          const path = userId ? `/ai/sessions?userId=${encodeURIComponent(userId)}` : `/ai/sessions`;
+          const res = await authFetch(path);
           if (!res.ok) throw new Error("Failed to load sessions");
           const sessionsData: ChatSessionMeta[] = await res.json();
 
@@ -158,8 +170,7 @@ export const useAIChatStore = create<AIChatState>()(
         if (existingTurns && existingTurns.length > 0) return;
 
         try {
-          const prefix = getApiPrefix();
-          const res = await fetch(`${prefix}/ai/sessions/${sessionId}`);
+          const res = await authFetch(`/ai/sessions/${sessionId}`);
           if (!res.ok) {
             if (res.status === 404) return;
             throw new Error("Failed to load session details");
@@ -384,30 +395,16 @@ export const useAIChatStore = create<AIChatState>()(
         }
 
         try {
-          const prefix = getApiPrefix();
           const clientMessageId = crypto.randomUUID();
           const isCognitiveEnabled =
             typeof window === "undefined" ||
             (window.localStorage.getItem("ENABLE_COGNITIVE_AI") !== "false" &&
               !window.location.search.includes("cognitive=false"));
 
-          // Attach Authorization Bearer token from Supabase session if available
-          let authHeader = "";
-          try {
-            const raw = localStorage.getItem("sb-yqsjruicqhvisnftreal-auth-token");
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (parsed?.access_token) {
-                authHeader = `Bearer ${parsed.access_token}`;
-              }
-            }
-          } catch {}
-
-          const res = await fetch(`${prefix}/ai/workspace-chat/stream`, {
+          const res = await authFetch(`/ai/workspace-chat/stream`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              ...(authHeader ? { Authorization: authHeader } : {}),
               ...(isCognitiveEnabled ? { "x-use-cognitive": "true" } : {}),
             },
             signal: abortController.signal,
@@ -422,7 +419,8 @@ export const useAIChatStore = create<AIChatState>()(
           });
 
           if (!res.ok) {
-            throw new Error(`Server returned ${res.status}`);
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(buildStreamErrorMessage(res.status, errBody?.message || errBody?.error));
           }
 
           const reader = res.body?.getReader();
@@ -607,31 +605,21 @@ export const useAIChatStore = create<AIChatState>()(
             return;
           }
 
-          console.warn("[AIChatStore] Stream failed, using fallback:", err);
-          const fallbackTurn: ChatTurn = {
+          console.warn("[AIChatStore] Stream failed:", err);
+          const errorMessage =
+            err instanceof Error && err.message
+              ? err.message
+              : "Unable to reach AI Workspace right now. Please try again.";
+          const errorTurn: ChatTurn = {
             id: assistantTurnId,
             role: "assistant",
-            content: `Here are the benchmark insights and design recommendations for **"${cleanPrompt}"**.`,
+            content: errorMessage,
             data: {
-              introText: `Here are the benchmark insights and design recommendations for **"${cleanPrompt}"**.`,
-              sections: [
-                {
-                  type: "insight_card",
-                  title: "UX Patterns & Best Practices",
-                  points: [
-                    "Prioritize clear visual hierarchy with high-contrast interactive elements.",
-                    "Provide intuitive progressive disclosure for complex transactional tasks.",
-                    "Maintain consistent spacing, feedback tokens, and accessible tap targets.",
-                  ],
-                },
-              ],
-              apps: defaultDemoData.apps.slice(0, 3),
-              comparisonFlows: defaultDemoData.comparisonFlows,
-              suggestedFollowUps: [
-                "Show user onboarding flow benchmarks",
-                "Compare fintech navigation models",
-                "What apps have the highest retention UX?",
-              ],
+              introText: errorMessage,
+              sections: [],
+              apps: [],
+              comparisonFlows: [],
+              suggestedFollowUps: [],
             },
             createdAt: new Date().toISOString(),
             isStreaming: false,
@@ -640,7 +628,7 @@ export const useAIChatStore = create<AIChatState>()(
           set((state) => ({
             threads: {
               ...state.threads,
-              [newSessionId]: [optimisticUserTurn, fallbackTurn],
+              [newSessionId]: [optimisticUserTurn, errorTurn],
             },
           }));
         } finally {
@@ -701,7 +689,6 @@ export const useAIChatStore = create<AIChatState>()(
         }));
 
         try {
-          const prefix = getApiPrefix();
           const clientMessageId = crypto.randomUUID();
           const isCognitiveEnabled =
             typeof window === "undefined" ||
@@ -713,23 +700,10 @@ export const useAIChatStore = create<AIChatState>()(
             content: t.content,
           }));
 
-          // Attach Authorization Bearer token from Supabase session if available
-          let authHeader = "";
-          try {
-            const raw = localStorage.getItem("sb-yqsjruicqhvisnftreal-auth-token");
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (parsed?.access_token) {
-                authHeader = `Bearer ${parsed.access_token}`;
-              }
-            }
-          } catch {}
-
-          const res = await fetch(`${prefix}/ai/workspace-chat/stream`, {
+          const res = await authFetch(`/ai/workspace-chat/stream`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              ...(authHeader ? { Authorization: authHeader } : {}),
               ...(isCognitiveEnabled ? { "x-use-cognitive": "true" } : {}),
             },
             signal: abortController.signal,
@@ -743,7 +717,10 @@ export const useAIChatStore = create<AIChatState>()(
             }),
           });
 
-          if (!res.ok) throw new Error(`Server returned ${res.status}`);
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(buildStreamErrorMessage(res.status, errBody?.message || errBody?.error));
+          }
 
           const reader = res.body?.getReader();
           if (!reader) throw new Error("No readable stream response");
@@ -920,31 +897,21 @@ export const useAIChatStore = create<AIChatState>()(
             return;
           }
 
-          console.warn("[AIChatStore] Follow-up stream failed, providing fallback:", err);
-          const fallbackTurn: ChatTurn = {
+          console.warn("[AIChatStore] Follow-up stream failed:", err);
+          const errorMessage =
+            err instanceof Error && err.message
+              ? err.message
+              : "Unable to reach AI Workspace right now. Please try again.";
+          const errorTurn: ChatTurn = {
             id: assistantTurnId,
             role: "assistant",
-            content: `Here are the benchmark insights and design recommendations for **"${cleanPrompt}"**.`,
+            content: errorMessage,
             data: {
-              introText: `Here are the benchmark insights and design recommendations for **"${cleanPrompt}"**.`,
-              sections: [
-                {
-                  type: "insight_card",
-                  title: "UX Patterns & Best Practices",
-                  points: [
-                    "Prioritize clear visual hierarchy with high-contrast interactive elements.",
-                    "Provide intuitive progressive disclosure for complex transactional tasks.",
-                    "Maintain consistent spacing, feedback tokens, and accessible tap targets.",
-                  ],
-                },
-              ],
-              apps: defaultDemoData.apps.slice(0, 3),
-              comparisonFlows: defaultDemoData.comparisonFlows,
-              suggestedFollowUps: [
-                "Show user onboarding flow benchmarks",
-                "Compare fintech navigation models",
-                "What apps have the highest retention UX?",
-              ],
+              introText: errorMessage,
+              sections: [],
+              apps: [],
+              comparisonFlows: [],
+              suggestedFollowUps: [],
             },
             createdAt: new Date().toISOString(),
             isStreaming: false,
@@ -953,7 +920,7 @@ export const useAIChatStore = create<AIChatState>()(
           set((state) => ({
             threads: {
               ...state.threads,
-              [activeSessionId]: [...currentTurns, optimisticUserTurn, fallbackTurn],
+              [activeSessionId]: [...currentTurns, optimisticUserTurn, errorTurn],
             },
             isLoading: false,
             activeAbortController: null,
@@ -968,8 +935,10 @@ export const useAIChatStore = create<AIChatState>()(
       // 5. Delete session
       deleteSession: async (sessionId) => {
         try {
-          const prefix = getApiPrefix();
-          await fetch(`${prefix}/ai/sessions/${sessionId}`, { method: "DELETE" });
+          const res = await authFetch(`/ai/sessions/${sessionId}`, { method: "DELETE" });
+          if (!res.ok) {
+            throw new Error(`Failed to delete session (${res.status})`);
+          }
 
           set((state) => {
             const nextThreads = { ...state.threads };
@@ -987,10 +956,20 @@ export const useAIChatStore = create<AIChatState>()(
     }),
     {
       name: "zibo_ai_chat_cache",
-      partialize: (state) => ({
-        sessions: state.sessions.slice(0, 30),
-        threads: state.threads,
-      }),
+      partialize: (state) => {
+        const keptSessions = state.sessions.slice(0, 30);
+        const keptIds = new Set(keptSessions.map((s) => s.id));
+        const keptThreads: Record<string, ChatTurn[]> = {};
+        for (const [id, turns] of Object.entries(state.threads)) {
+          if (keptIds.has(id)) {
+            keptThreads[id] = turns;
+          }
+        }
+        return {
+          sessions: keptSessions,
+          threads: keptThreads,
+        };
+      },
     }
   )
 );

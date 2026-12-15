@@ -4,6 +4,7 @@ import Logo from "@/assets/Logo.png";
 import { z } from "zod";
 import { Headphones, HelpCircle, Loader2, Mail, AlertCircle } from "lucide-react";
 import { AuthCarousel } from "@/components/AuthCarousel";
+import { API_BASE_URL } from "@/utils/api";
 
 const registerSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -37,8 +38,9 @@ export function Register() {
     try {
       registerSchema.parse({ name, email, phone });
     } catch (err: any) {
-      if (err && err.errors && err.errors.length > 0) {
-        setError(err.errors[0].message);
+      const firstIssue = err?.issues?.[0] ?? err?.errors?.[0];
+      if (firstIssue?.message) {
+        setError(firstIssue.message);
       } else {
         setError("Invalid input");
       }
@@ -47,8 +49,7 @@ export function Register() {
     }
     
     try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-      const response = await fetch(`${apiUrl}/api/v1/auth/waitlist`, {
+      const response = await fetch(`${API_BASE_URL}/auth/waitlist`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import posthog from 'posthog-js';
+import { API_BASE_URL } from '@/utils/api';
 
 export interface FeatureFlagData {
   enabled: boolean;
@@ -53,11 +54,7 @@ export const refreshFeatureFlags = async () => {
   if (isFetching) return;
   isFetching = true;
   try {
-    let base = import.meta.env.VITE_API_URL || 'http://localhost:4000/api/v1';
-    if (!base.endsWith('/api/v1')) {
-      base = base.replace(/\/+$/, '') + '/api/v1';
-    }
-    const res = await fetch(`${base}/feature-flags`);
+    const res = await fetch(`${API_BASE_URL}/feature-flags`);
     if (res.ok) {
       const data = await res.json();
       hasFetchedOnce = true;

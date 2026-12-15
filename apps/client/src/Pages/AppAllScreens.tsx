@@ -9,6 +9,7 @@ import { OptimizedImage } from "@/components/ui/optimized-image";
 import { InteractiveFlowModal } from "@/components/InteractiveFlowModal";
 import { ScreenActionOverlay } from "@/components/ScreenActionOverlay";
 import { useSEO } from "@/hooks/useSEO";
+import DOMPurify from "dompurify";
 
 function ImageWithSkeleton({ src, alt, className, loading = "lazy" }: { src: string, alt: string, className?: string, loading?: "eager" | "lazy" }) {
     return (
@@ -209,7 +210,7 @@ export function AppAllScreens() {
                                                         {screen.uxAnalysis ? (
                                                             <div 
                                                                 className="text-[13px] text-white leading-relaxed line-clamp-4 [&>p]:m-0"
-                                                                dangerouslySetInnerHTML={{ __html: screen.uxAnalysis }} 
+                                                                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(screen.uxAnalysis) }} 
                                                             />
                                                         ) : (
                                                             <p className="text-[13px] text-white leading-relaxed line-clamp-4">

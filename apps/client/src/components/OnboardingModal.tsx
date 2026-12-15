@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, PenTool, BarChart3, Code2, Briefcase, Sparkles, RefreshCw, Check, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { API_BASE_URL, authFetch } from '@/utils/api';
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -25,8 +26,6 @@ const ICON_MAP: Record<string, React.ElementType> = {
   Briefcase,
   Sparkles,
 };
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
 export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModalProps) {
   const { user } = useAuth();
@@ -53,17 +52,12 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
     setIsCheckingUsername(true);
     const timer = setTimeout(async () => {
       try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const token = sessionData.session?.access_token;
-        const headers: Record<string, string> = {};
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-        if (user?.id) headers['x-user-id'] = user.id;
-
-        const res = await fetch(`${API_URL}/api/v1/onboarding/check-username?username=${encodeURIComponent(clean)}`, { headers });
+        const res = await authFetch(`/onboarding/check-username?username=${encodeURIComponent(clean)}`);
+        if (!res.ok) throw new Error('Failed to check username');
         const json = await res.json();
         setIsUsernameAvailable(json.available);
-      } catch (err) {
-        setIsUsernameAvailable(true); // fallback
+      } catch {
+        setIsUsernameAvailable(null);
       } finally {
         setIsCheckingUsername(false);
       }
@@ -88,8 +82,9 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
   ]);
 
   useEffect(() => {
-    // Fetch dynamic onboarding options from backend
-    fetch(`${API_URL}/api/v1/onboarding/options`)
+    if (!isOpen) return;
+    // Fetch dynamic onboarding options from backend only when modal opens
+    fetch(`${API_BASE_URL}/onboarding/options`)
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.data) {
@@ -109,7 +104,7 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
         }
       })
       .catch((err) => console.warn('Using default onboarding options:', err));
-  }, []);
+  }, [isOpen]);
 
   // Helper to generate a clean random set of 18 unique avatar IDs
   const generateRandomSet = () => {
@@ -143,22 +138,11 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
       const avatarUrl = `/Avatars/${selectedAvatarId}.svg`;
 
       // 1. Submit to Backend PostgreSQL API
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token;
-
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-      };
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-      if (user?.id) {
-        headers['x-user-id'] = user.id;
-      }
-
-      const res = await fetch(`${API_URL}/api/v1/onboarding/submit`, {
+      const res = await authFetch('/onboarding/submit', {
         method: 'POST',
-        headers,
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           username: cleanUsername,
           avatarUrl,

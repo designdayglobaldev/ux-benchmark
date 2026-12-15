@@ -8,6 +8,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import requestAppImg from "@/assets/request-app.png";
 import Logo from "@/assets/Logo.png";
 import { Check, Loader2, X } from "lucide-react";
+import { API_BASE_URL } from "@/utils/api";
 
 interface SubmitModuleProps {
   children: React.ReactNode;
@@ -32,8 +33,7 @@ export function SubmitModule({ children }: SubmitModuleProps) {
     setIsSubmitting(true);
     
     try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-      const response = await fetch(`${apiUrl}/api/v1/app-requests`, {
+      const response = await fetch(`${API_BASE_URL}/app-requests`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

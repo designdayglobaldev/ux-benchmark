@@ -23,7 +23,7 @@ export const createAppRequest = async (req: Request, res: Response) => {
     res.status(201).json(appRequest);
   } catch (error: any) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: (error as any).errors });
+      return res.status(400).json({ error: error.issues });
     }
     console.error('Error creating app request:', error);
 

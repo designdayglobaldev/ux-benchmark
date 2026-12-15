@@ -8,7 +8,9 @@ export function AppProtectedRoute({ children }: { children: React.ReactNode }) {
     const { user, isLoading: isAuthLoading } = useAuth();
     const { data: apps, isLoading: isAppsLoading } = useApps();
 
-    if (isAuthLoading || isAppsLoading) {
+    const needsPreviewCatalogCheck = !user && Boolean(slug);
+
+    if (isAuthLoading || (needsPreviewCatalogCheck && isAppsLoading)) {
         if (!slug) {
             return <AIWorkspaceSkeleton />;
         }
@@ -17,13 +19,14 @@ export function AppProtectedRoute({ children }: { children: React.ReactNode }) {
 
     // If not logged in:
     if (!user) {
-        // If route has an app slug, allow access to first 4 preview apps
+        // If route has an app slug, allow access only to the first 4 preview apps (fail closed if catalog fails)
         if (slug) {
-            if (apps) {
-                const allowedSlugs = apps.slice(0, 4).map(app => app.slug);
-                if (!allowedSlugs.includes(slug)) {
-                    return <Navigate to="/register" replace />;
-                }
+            if (!apps || apps.length === 0) {
+                return <Navigate to="/register" replace />;
+            }
+            const allowedSlugs = apps.slice(0, 4).map(app => app.slug);
+            if (!allowedSlugs.includes(slug)) {
+                return <Navigate to="/register" replace />;
             }
         } else {
             // For general user-only routes (/workspaces, /collections, /boards/:boardId), require authentication

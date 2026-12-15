@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, Layers, Maximize2, ThumbsUp, ThumbsDown, Check, Copy } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { MarkdownWithCitations } from "@/components/ai-elements/markdown-with-citations";
 import { motion, AnimatePresence } from "motion/react";
 import { MESSAGE_ANIMATIONS } from "@/lib/message-animations";

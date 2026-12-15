@@ -17,7 +17,7 @@ import { StartBenchmarkButton } from '@/components/StartBenchmarkButton';
 import benchmarkDotsImg from '@/assets/benchmaekdots.png';
 import seeHowItWorksThumb from '@/assets/see-how-it-works-thumb.png';
 import demoTransferScreen from '@/assets/demo-transfer-screen.png';
-import { DEMO_BENCHMARK_REPORT, DEMO_BENCHMARK_SCREENS, DEMO_IMPROVED_DESIGN_HTML } from '@/components/benchmark/demoBenchmarkData';
+import { DEMO_IMPROVED_DESIGN_HTML } from '@/components/benchmark/demoBenchmarkData';
 
 export function Benchmark() {
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -34,6 +34,7 @@ export function Benchmark() {
   const [selectedCategory, setSelectedCategory] = useState<string>(() => sessionStorage.getItem('benchmark_selectedCategory') || '');
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>(() => sessionStorage.getItem('benchmark_selectedSubcategory') || '');
   const [selectedFlow, setSelectedFlow] = useState<string>(() => sessionStorage.getItem('benchmark_selectedFlow') || '');
+  const [detectedScreenType, setDetectedScreenType] = useState<string>(() => sessionStorage.getItem('benchmark_screenType') || '');
 
   const [benchmarkData, setBenchmarkData] = useState<any>(() => {
     const val = sessionStorage.getItem('benchmark_benchmarkData');
@@ -217,37 +218,34 @@ export function Benchmark() {
   const subcategories = taxonomyData?.subcategories || [];
 
   const handleBenchmarkClick = async () => {
-    // If benchmarking the built-in demo transfer screen, immediately populate curated results
-    if (uploadedImage === demoTransferScreen) {
-      setAppState('analyzing');
-      setTimeout(() => {
-        setBenchmarkData(DEMO_BENCHMARK_REPORT);
-        setSelectedCategory('75673897-7eac-4695-bba5-04250b6b9463'); // Finance & Banking
-        setSelectedSubcategory('a5cf5d41-3d00-4d7a-8e39-19f6fd22948f'); // Payment & Wallets
-        setSelectedFlow('9f01f41f-aa41-4b90-aa70-a5f186f8d36a'); // Transferring Money
-        
-        const opacities = ['opacity-70', 'opacity-60', 'opacity-50', 'opacity-40', 'opacity-30'];
-        setBenchmarkScreens(DEMO_BENCHMARK_SCREENS.map((s: any, idx: number) => ({
-          ...s,
-          opacity: opacities[idx % opacities.length]
-        })));
-        setImprovedDesignCode(DEMO_IMPROVED_DESIGN_HTML);
-        sessionStorage.setItem('benchmark_improvedDesignHTML', DEMO_IMPROVED_DESIGN_HTML);
-        setAppState('results');
-      }, 700);
-      return;
-    }
-
     setAppState('analyzing');
-    
+
     try {
+      let imagePayload = uploadedImage;
+      if (uploadedImage === demoTransferScreen) {
+        const imgRes = await fetch(demoTransferScreen);
+        const blob = await imgRes.blob();
+        imagePayload = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        setUploadedImage(imagePayload);
+      }
+
       const response = await api.post('/ai/detect-context', {
-        imageBase64: uploadedImage
+        imageBase64: imagePayload
       });
       const data = response.data;
       
       if (data.categoryId) setSelectedCategory(data.categoryId);
+      if (data.subcategoryId) setSelectedSubcategory(data.subcategoryId);
       if (data.flowId) setSelectedFlow(data.flowId);
+      if (data.screenType) {
+        setDetectedScreenType(data.screenType);
+        sessionStorage.setItem('benchmark_screenType', data.screenType);
+      }
       
       setAppState('detected');
     } catch (error) {
@@ -264,16 +262,36 @@ export function Benchmark() {
   const handleViewResults = async () => {
     setAppState('analyzing');
     try {
-      const response = await api.post('/ai/benchmark', {
-        imageBase64: uploadedImage,
-        categoryId: selectedCategory,
-        subcategoryId: selectedSubcategory,
-        flowId: selectedFlow,
-      });
-      const data = response.data;
-      
+      const [aiRes, detRes] = await Promise.allSettled([
+        api.post('/ai/benchmark', {
+          imageBase64: uploadedImage,
+          categoryId: selectedCategory,
+          subcategoryId: selectedSubcategory,
+          flowId: selectedFlow,
+          screenType: detectedScreenType,
+        }),
+        api.post('/benchmark/analyze', {
+          imageBase64: uploadedImage,
+          categoryId: selectedCategory,
+          flowName: selectedFlow,
+        }),
+      ]);
+
+      if (aiRes.status !== 'fulfilled') {
+        throw aiRes.reason;
+      }
+
+      const data = aiRes.value.data;
+      const detData = detRes.status === 'fulfilled' ? detRes.value.data : null;
+
       if (data.report) {
-        setBenchmarkData(data.report);
+        setBenchmarkData({
+          ...data.report,
+          ...(detData?.businessSummary ? { businessSummary: detData.businessSummary } : {}),
+          ...(detData?.checks ? { checks: detData.checks } : {}),
+          ...(detData?.complianceNotes ? { complianceNotes: detData.complianceNotes } : {}),
+          ...(detData?.citedSources ? { citedSources: detData.citedSources } : {}),
+        });
         // Fallback mock screens if DB is empty for UI testing
         let screens = data.benchmarkScreens || [];
         if (screens.length === 0) {
@@ -692,12 +710,12 @@ export function Benchmark() {
           </p>
 
           <Button 
-            disabled={!selectedCategory || !selectedSubcategory || !selectedFlow}
+            disabled={!selectedCategory || !selectedFlow}
             asChild
             className="p-0 h-auto bg-transparent hover:bg-transparent shadow-none border-0"
           >
             <StartBenchmarkButton 
-              disabled={!selectedCategory || !selectedSubcategory || !selectedFlow}
+              disabled={!selectedCategory || !selectedFlow}
               onClick={handleViewResults}
               text="Confirm & View Results"
             />

@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from './AuthContext';
-import { supabase } from '@/lib/supabase';
+import { authFetch } from '@/utils/api';
 import { OnboardingModal } from '@/components/OnboardingModal';
 
 interface OnboardingContextType {
@@ -11,13 +11,14 @@ interface OnboardingContextType {
 
 const OnboardingContext = createContext<OnboardingContextType | undefined>(undefined);
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-
 export function OnboardingProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
+    let isCancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
     const isAuthPage = () => {
       const path = window.location.pathname.toLowerCase();
       const authPaths = ['/login', '/signup', '/register', '/auth', '/forgot-password', '/reset-password'];
@@ -33,50 +34,49 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
     // Check if user has completed onboarding in PostgreSQL
     const checkStatus = async () => {
       try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const token = sessionData.session?.access_token;
-
-        const headers: Record<string, string> = {};
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-        if (user.id) headers['x-user-id'] = user.id;
-
-        const res = await fetch(`${API_URL}/api/v1/onboarding/status`, { headers });
+        const res = await authFetch('/onboarding/status');
+        if (!res.ok) throw new Error('Failed to check onboarding status');
         const json = await res.json();
 
         // If user is not onboarded in database, open modal
-        if (json.success && !json.data?.isOnboarded) {
-          const timer = setTimeout(() => {
-            if (!isAuthPage()) {
+        if (!isCancelled && json.success && !json.data?.isOnboarded) {
+          timer = setTimeout(() => {
+            if (!isCancelled && !isAuthPage()) {
               setIsOpen(true);
             }
           }, 600);
-          return () => clearTimeout(timer);
         }
-      } catch (err) {
+      } catch {
         // Fallback to local check if offline
         const localStatus = localStorage.getItem(`zibo_onboarding_${user.id}`);
-        if (!localStatus && !isAuthPage()) {
+        if (!isCancelled && !localStatus && !isAuthPage()) {
           setIsOpen(true);
         }
       }
     };
 
     checkStatus();
+
+    return () => {
+      isCancelled = true;
+      if (timer) clearTimeout(timer);
+    };
   }, [user]);
 
+  const openOnboarding = useCallback(() => setIsOpen(true), []);
+  const closeOnboarding = useCallback(() => setIsOpen(false), []);
+  const value = useMemo(
+    () => ({ openOnboarding, closeOnboarding, isOnboardingOpen: isOpen }),
+    [openOnboarding, closeOnboarding, isOpen]
+  );
+
   return (
-    <OnboardingContext.Provider
-      value={{
-        openOnboarding: () => setIsOpen(true),
-        closeOnboarding: () => setIsOpen(false),
-        isOnboardingOpen: isOpen,
-      }}
-    >
+    <OnboardingContext.Provider value={value}>
       {children}
       <OnboardingModal
         isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-        onComplete={() => setIsOpen(false)}
+        onClose={closeOnboarding}
+        onComplete={closeOnboarding}
       />
     </OnboardingContext.Provider>
   );

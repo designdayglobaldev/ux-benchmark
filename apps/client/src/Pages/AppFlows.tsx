@@ -11,6 +11,7 @@ import { ScreenActionOverlay } from "@/components/ScreenActionOverlay";
 import { useUpgradeModal } from "@/contexts/UpgradeContext";
 import { Lock } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
+import DOMPurify from "dompurify";
 
 interface Flow {
     id: string;
@@ -408,7 +409,7 @@ export function AppFlows() {
                                                                  {screen.uxAnalysis ? (
                                                                      <div 
                                                                          className="text-[13px] text-white leading-relaxed line-clamp-4 [&>p]:m-0"
-                                                                         dangerouslySetInnerHTML={{ __html: screen.uxAnalysis }} 
+                                                                         dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(screen.uxAnalysis) }} 
                                                                      />
                                                                  ) : (
                                                                      <p className="text-[13px] text-white leading-relaxed line-clamp-4">

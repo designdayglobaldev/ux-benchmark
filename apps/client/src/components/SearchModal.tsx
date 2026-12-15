@@ -3,6 +3,8 @@ import { Search, Scan, Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { OptimizedImage } from "@/components/ui/optimized-image";
+import DOMPurify from "dompurify";
+import { API_BASE_URL } from "@/utils/api";
 
 const placeholders = [
   "Search for apps..",
@@ -80,8 +82,7 @@ export function SearchModal({
 
     const fetchFlows = async () => {
       try {
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-        const res = await fetch(`${apiUrl}/api/v1/flows`);
+        const res = await fetch(`${API_BASE_URL}/flows`);
         const data = await res.json();
         if (Array.isArray(data)) setFlows(data);
       } catch (err) {
@@ -91,8 +92,7 @@ export function SearchModal({
 
     const fetchPatterns = async () => {
       try {
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-        const res = await fetch(`${apiUrl}/api/v1/patterns`);
+        const res = await fetch(`${API_BASE_URL}/patterns`);
         const data = await res.json();
         if (Array.isArray(data)) setPatterns(data);
       } catch (err) {
@@ -102,8 +102,7 @@ export function SearchModal({
 
     const fetchUIElements = async () => {
       try {
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-        const res = await fetch(`${apiUrl}/api/v1/ui-elements`);
+        const res = await fetch(`${API_BASE_URL}/ui-elements`);
         const data = await res.json();
         if (Array.isArray(data)) setUiElements(data);
       } catch (err) {
@@ -113,8 +112,7 @@ export function SearchModal({
 
     const fetchCategories = async () => {
       try {
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-        const res = await fetch(`${apiUrl}/api/v1/categories`);
+        const res = await fetch(`${API_BASE_URL}/categories`);
         const data = await res.json();
         if (Array.isArray(data)) setCategories(data);
       } catch (err) {
@@ -149,25 +147,31 @@ export function SearchModal({
       return;
     }
 
+    const controller = new AbortController();
     const fetchResults = async () => {
       setIsSearching(true);
       try {
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-        const res = await fetch(`${apiUrl}/api/v1/search?q=${encodeURIComponent(debouncedQuery)}`);
+        const res = await fetch(`${API_BASE_URL}/search?q=${encodeURIComponent(debouncedQuery)}`, {
+          signal: controller.signal,
+        });
         const data = await res.json();
         if (data.success && data.hits) {
           setSearchResults(data.hits);
         } else {
           setSearchResults([]);
         }
-      } catch (err) {
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
         console.error("Search API error:", err);
         setSearchResults([]);
       } finally {
-        setIsSearching(false);
+        if (!controller.signal.aborted) {
+          setIsSearching(false);
+        }
       }
     };
     fetchResults();
+    return () => controller.abort();
   }, [debouncedQuery]);
 
   useEffect(() => {
@@ -261,7 +265,7 @@ export function SearchModal({
                                  )}
                              </div>
                              <div className="flex flex-col">
-                                 <span className="text-white text-[15px] font-semibold" dangerouslySetInnerHTML={{ __html: searchResults[0]._formatted?.title || searchResults[0].title }} />
+                                 <span className="text-white text-[15px] font-semibold" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(searchResults[0]._formatted?.title || searchResults[0].title || '', { ALLOWED_TAGS: ['em', 'mark', 'strong', 'b'] }) }} />
                                  <span className="text-[#A1A1A1] text-[13px]">{searchResults[0].subtitle || searchResults[0].category || searchResults[0].type}</span>
                              </div>
                          </div>
@@ -336,7 +340,7 @@ export function SearchModal({
                                              )}
                                          </div>
                                          <div className="flex flex-col">
-                                             <span className="text-white text-[15px] font-semibold" dangerouslySetInnerHTML={{ __html: hit._formatted?.title || hit.title }} />
+                                             <span className="text-white text-[15px] font-semibold" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(hit._formatted?.title || hit.title || '', { ALLOWED_TAGS: ['em', 'mark', 'strong', 'b'] }) }} />
                                              <span className="text-[#A1A1A1] text-[13px]">{hit.subtitle || hit.category || hit.type}</span>
                                          </div>
                                      </div>

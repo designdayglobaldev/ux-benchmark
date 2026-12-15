@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { API_BASE_URL, getAuthAccessToken } from '@/utils/api';
 
 export interface BillingStatus {
   tier: 'FREE' | 'PRO';
@@ -27,13 +27,12 @@ declare global {
 }
 
 export async function fetchBillingStatus(): Promise<BillingStatus | null> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.access_token) return null;
+  const token = await getAuthAccessToken();
+  if (!token) return null;
 
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-  const res = await fetch(`${apiUrl}/api/v1/billing/status`, {
+  const res = await fetch(`${API_BASE_URL}/billing/status`, {
     headers: {
-      Authorization: `Bearer ${session.access_token}`,
+      Authorization: `Bearer ${token}`,
     },
   });
 
@@ -45,17 +44,16 @@ export async function fetchBillingStatus(): Promise<BillingStatus | null> {
 }
 
 export async function createSubscription(planCode: 'PRO_MONTHLY' | 'PRO_ANNUAL' = 'PRO_MONTHLY'): Promise<SubscribeResponse> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.access_token) {
+  const token = await getAuthAccessToken();
+  if (!token) {
     throw new Error('You must be signed in to upgrade');
   }
 
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-  const res = await fetch(`${apiUrl}/api/v1/billing/subscribe`, {
+  const res = await fetch(`${API_BASE_URL}/billing/subscribe`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${session.access_token}`,
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({ planCode }),
   });
@@ -76,19 +74,18 @@ export async function verifyPaymentSignature(payload: {
   razorpay_subscription_id?: string;
   razorpay_signature?: string;
 }) {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.access_token) return;
+  const token = await getAuthAccessToken();
+  if (!token) return;
 
   const paymentId = payload.razorpayPaymentId || payload.razorpay_payment_id;
   const subscriptionId = payload.razorpaySubscriptionId || payload.razorpay_subscription_id;
   const signature = payload.razorpaySignature || payload.razorpay_signature;
 
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-  const res = await fetch(`${apiUrl}/api/v1/billing/verify`, {
+  const res = await fetch(`${API_BASE_URL}/billing/verify`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${session.access_token}`,
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
       razorpay_payment_id: paymentId,

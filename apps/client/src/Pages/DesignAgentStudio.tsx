@@ -183,6 +183,10 @@ export function DesignAgentStudio() {
     );
   }
 
+  return <DesignAgentStudioInner />;
+}
+
+function DesignAgentStudioInner() {
   const [device, setDevice] = useState<"mobile" | "tablet" | "desktop">("mobile");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedFlow, setSelectedFlow] = useState<string>("all");
