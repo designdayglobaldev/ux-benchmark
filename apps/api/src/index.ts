@@ -55,7 +55,9 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'http://localhost:4173',
   'https://zibo.design',
   'https://www.zibo.design',
+  'https://app.zibo.design',
   'https://admin.zibo.design',
+  'https://ops-2026v4.zibo.design',
   'https://dev.zibo.design',
   'https://dev.admin.zibo.design',
 ];

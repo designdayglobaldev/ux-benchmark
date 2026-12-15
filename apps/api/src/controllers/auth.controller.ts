@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Request, Response } from 'express';
 import { prisma } from '../db/prisma';
 import { createClient } from '@supabase/supabase-js';
@@ -15,6 +16,19 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY || 'placeholder-key'
 );
 
+async function findSupabaseAuthUserByEmail(email: string): Promise<string | undefined> {
+  const target = email.toLowerCase();
+  const perPage = 1000;
+  for (let page = 1; page <= 50; page++) {
+    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage });
+    if (error || !data?.users?.length) return undefined;
+    const match = data.users.find((u: any) => u.email?.toLowerCase() === target);
+    if (match?.id) return match.id;
+    if (data.users.length < perPage) return undefined;
+  }
+  return undefined;
+}
+
 // Helper function to approve user and send email
 export const executeUserApproval = async (email: string) => {
   let clientUser = await prisma.clientUser.findUnique({ where: { email } });
@@ -23,28 +37,25 @@ export const executeUserApproval = async (email: string) => {
     return { alreadyApproved: true };
   }
 
-  // Generate random password
-  const tempPassword = Math.random().toString(36).slice(-10) + 'A1!';
+  // Generate cryptographically secure temporary password
+  const tempPassword = `${crypto.randomBytes(12).toString('base64url')}A1!`;
 
-  // Check if user already exists in Supabase Auth
-  const { data: userList } = await supabase.auth.admin.listUsers();
-  const existingAuthUser = userList?.users?.find((u: any) => u.email === email);
+  let authUserId: string | undefined;
 
-  let authUserId = existingAuthUser?.id;
+  // Attempt to create user directly in Supabase Auth (avoids 50-user listUsers pagination cap)
+  const { data: userData, error: authError } = await supabase.auth.admin.createUser({
+    email,
+    password: tempPassword,
+    email_confirm: true,
+  });
 
-  if (!authUserId) {
-    // Create user in Supabase Auth
-    const { data: userData, error: authError } = await supabase.auth.admin.createUser({
-      email,
-      password: tempPassword,
-      email_confirm: true,
-    });
-
-    if (authError) {
-      console.error('Supabase auth error:', authError);
-      throw new Error(authError.message || 'Failed to create user in Auth');
-    }
-    authUserId = userData?.user?.id;
+  if (!authError && userData?.user?.id) {
+    authUserId = userData.user.id;
+  } else if (authError && /already|exists|registered/i.test(authError.message || '')) {
+    authUserId = await findSupabaseAuthUserByEmail(email);
+  } else if (authError) {
+    console.error('Supabase auth error:', authError);
+    throw new Error(authError.message || 'Failed to create user in Auth');
   }
 
   if (!authUserId) {

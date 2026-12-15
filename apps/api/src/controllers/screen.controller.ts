@@ -21,9 +21,11 @@ export const getAllScreens = async (req: Request, res: Response) => {
       ];
     }
 
-    // Default pagination to page 1, 50 items per page if requested
-    const pageNum = page ? parseInt(String(page), 10) : 1;
-    const limitNum = limit ? parseInt(String(limit), 10) : 50;
+    // Safe bounded pagination (page >= 1, 1 <= limit <= 200)
+    const rawPage = page ? parseInt(String(page), 10) : 1;
+    const rawLimit = limit ? parseInt(String(limit), 10) : 50;
+    const pageNum = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+    const limitNum = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 200) : 50;
     const skip = (pageNum - 1) * limitNum;
 
     const [screens, total] = await Promise.all([
@@ -219,8 +221,10 @@ export const deleteScreen = async (req: Request, res: Response) => {
 export const getUnprocessedScreens = async (req: Request, res: Response) => {
   try {
     const { page, limit } = req.query;
-    const pageNum = page ? parseInt(String(page), 10) : 1;
-    const limitNum = limit ? parseInt(String(limit), 10) : 20;
+    const rawPage = page ? parseInt(String(page), 10) : 1;
+    const rawLimit = limit ? parseInt(String(limit), 10) : 20;
+    const pageNum = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+    const limitNum = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 200) : 20;
     const skip = (pageNum - 1) * limitNum;
 
     // Get current IDs actively processing in background
