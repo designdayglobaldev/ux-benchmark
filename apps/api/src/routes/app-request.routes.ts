@@ -5,6 +5,7 @@ import {
   updateAppRequest,
   deleteAppRequest,
 } from '../controllers/app-request.controller';
+import { requireAdmin } from '../middleware/auth.middleware';
 
 const router = Router();
 
@@ -12,8 +13,8 @@ const router = Router();
 router.post('/', createAppRequest);
 
 // Admin routes to manage app requests
-router.get('/', getAppRequests);
-router.put('/:id', updateAppRequest);
-router.delete('/:id', deleteAppRequest);
+router.get('/', requireAdmin, getAppRequests);
+router.put('/:id', requireAdmin, updateAppRequest);
+router.delete('/:id', requireAdmin, deleteAppRequest);
 
 export default router;

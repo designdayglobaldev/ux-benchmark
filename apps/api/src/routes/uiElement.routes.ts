@@ -7,14 +7,15 @@ import {
   deleteUiElement,
   migrateUiElement,
 } from '../controllers/uiElement.controller';
+import { requireAdmin } from '../middleware/auth.middleware';
 
 const router = Router();
 
 router.get('/', getAllUiElements);
 router.get('/:id', getUiElementById);
-router.post('/', createUiElement);
-router.put('/:id', updateUiElement);
-router.delete('/:id', deleteUiElement);
-router.post('/:id/migrate', migrateUiElement);
+router.post('/', requireAdmin, createUiElement);
+router.put('/:id', requireAdmin, updateUiElement);
+router.delete('/:id', requireAdmin, deleteUiElement);
+router.post('/:id/migrate', requireAdmin, migrateUiElement);
 
 export default router;

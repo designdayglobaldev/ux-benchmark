@@ -35,7 +35,7 @@ import { billingRouter, fulfilCharge } from './routes/billing.routes';
 import { adminBillingRouter } from './routes/admin-billing.routes';
 import onboardingRoutes from './routes/onboarding.routes';
 import adminOnboardingRoutes from './routes/admin-onboarding.routes';
-import { authenticateUser } from './middleware/auth.middleware';
+import { authenticateUser, verifySupabaseToken } from './middleware/auth.middleware';
 import crypto from 'crypto';
 import benchmarkRoutes from './routes/benchmark.routes';
 import './queues/workers'; // Initialize BullMQ background workers
@@ -45,11 +45,39 @@ const app = express();
 // Trust reverse proxy (Nginx / Cloudflare) so Express and express-rate-limit correctly identify client IPs
 app.set('trust proxy', 1);
 
-// Security Headers & Global Rate Limiting
+// Security Headers & Restricted CORS
 app.use(helmet({
   crossOriginResourcePolicy: false, // Allow cross-origin asset loading for images/canvas
 }));
-app.use(cors());
+
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:3000',
+  'http://localhost:4173',
+  'https://zibo.design',
+  'https://www.zibo.design',
+  'https://admin.zibo.design',
+  'https://dev.zibo.design',
+  'https://dev.admin.zibo.design',
+];
+
+const allowedOrigins = new Set(
+  (process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+    : DEFAULT_ALLOWED_ORIGINS)
+);
+
+const corsOriginValidator = (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+  // Allow server-to-server / curl / same-origin requests with no Origin header
+  if (!origin) return callback(null, true);
+  if (allowedOrigins.has(origin) || (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))) {
+    return callback(null, true);
+  }
+  return callback(new Error(`Origin ${origin} not allowed by CORS`));
+};
+
+app.use(cors({ origin: corsOriginValidator, credentials: true }));
 
 // Webhook Route: Mounted BEFORE express.json() with raw body buffer (Page 14 of Implementation Plan)
 // Preserves byte-exact payload for HMAC-SHA256 signature verification
@@ -73,10 +101,11 @@ app.post(
       const rawBody = req.body;
       const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
 
-      const isValid = crypto.timingSafeEqual(
-        Buffer.from(expected, 'utf8'),
-        Buffer.from(signature, 'utf8')
-      );
+      const expectedBuf = Buffer.from(expected, 'utf8');
+      const signatureBuf = Buffer.from(signature, 'utf8');
+      const isValid =
+        expectedBuf.length === signatureBuf.length &&
+        crypto.timingSafeEqual(expectedBuf, signatureBuf);
 
       if (!isValid) {
         console.warn('[Razorpay Webhook] Invalid signature rejected');
@@ -86,22 +115,22 @@ app.post(
       const payload = JSON.parse(rawBody.toString('utf8'));
       const event = payload.event;
 
-      // 1. Replay Guard: Store webhook event in PaymentWebhookEvent table (Page 14, Step 3)
-      if (eventId) {
-        try {
-          await prisma.paymentWebhookEvent.create({
-            data: {
-              eventId,
-              event,
-              entityId: payload.payload?.payment?.entity?.id || payload.payload?.subscription?.entity?.id,
-              payload,
-            },
-          });
-        } catch (dbErr: any) {
-          // Unique violation means event was already processed (Race R6)
-          console.log(`[Razorpay Webhook] Replay event ${eventId} safely acknowledged.`);
-          return res.status(200).json({ status: 'ALREADY_PROCESSED' });
-        }
+      // 1. Mandatory Replay Guard: fall back to deterministic body hash if header is omitted
+      const effectiveEventId =
+        eventId || `sha256:${crypto.createHash('sha256').update(rawBody).digest('hex')}`;
+      try {
+        await prisma.paymentWebhookEvent.create({
+          data: {
+            eventId: effectiveEventId,
+            event,
+            entityId: payload.payload?.payment?.entity?.id || payload.payload?.subscription?.entity?.id,
+            payload,
+          },
+        });
+      } catch {
+        // Unique violation means event was already processed (Race R6)
+        console.log(`[Razorpay Webhook] Replay event ${effectiveEventId} safely acknowledged.`);
+        return res.status(200).json({ status: 'ALREADY_PROCESSED' });
       }
 
       // 2. Dispatch to event handler (Pages 15-16 of Implementation Plan)
@@ -149,7 +178,14 @@ app.post(
 );
 
 app.use(generalLimiter);
-app.use(express.json({ limit: '50mb' })); // Increased limit for base64 images
+// Larger JSON payload limit only for image/upload routes; tight 2mb default elsewhere
+const largeJsonParser = express.json({ limit: '25mb' });
+app.use('/api/v1/ai', largeJsonParser);
+app.use('/api/v1/benchmark', largeJsonParser);
+app.use('/api/v1/screens', largeJsonParser);
+app.use('/api/v1/export', largeJsonParser);
+app.use('/api/v1/queues', largeJsonParser);
+app.use(express.json({ limit: '2mb' }));
 app.use(authenticateUser);
 
 app.get('/', (req, res) => {
@@ -190,8 +226,9 @@ const PORT = process.env.PORT || 4000;
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: '*',
-    methods: ['GET', 'POST', 'PUT', 'DELETE']
+    origin: corsOriginValidator,
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    credentials: true,
   }
 });
 
@@ -209,18 +246,71 @@ const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
-io.on('connection', (socket) => {
-  console.log('Client connected:', socket.id);
+async function canSocketAccessBoard(boardId: string, userId: string): Promise<boolean> {
+  const board = await prisma.board.findUnique({
+    where: { id: boardId },
+    select: {
+      workspaceId: true,
+      workspace: { select: { ownerId: true } },
+    },
+  });
+  if (!board) return false;
+  if (board.workspace?.ownerId === userId) return true;
+  const member = await prisma.workspaceMember.findUnique({
+    where: { workspaceId_userId: { workspaceId: board.workspaceId, userId } },
+    select: { id: true },
+  });
+  return Boolean(member);
+}
 
-  socket.on('join-board', (boardId: string) => {
-    socket.join(`board-${boardId}`);
-    console.log(`Socket ${socket.id} joined board-${boardId}`);
+io.use(async (socket, next) => {
+  try {
+    const rawToken =
+      (socket.handshake.auth?.token as string | undefined) ||
+      (typeof socket.handshake.headers?.authorization === 'string' &&
+      socket.handshake.headers.authorization.startsWith('Bearer ')
+        ? socket.handshake.headers.authorization.slice(7).trim()
+        : undefined);
+
+    if (!rawToken) {
+      return next(new Error('UNAUTHORIZED'));
+    }
+
+    const user = await verifySupabaseToken(rawToken);
+    if (!user) {
+      return next(new Error('UNAUTHORIZED'));
+    }
+
+    socket.data.user = user;
+    return next();
+  } catch {
+    return next(new Error('UNAUTHORIZED'));
+  }
+});
+
+io.on('connection', (socket) => {
+  const socketUserId = socket.data.user?.id as string | undefined;
+
+  socket.on('join-board', async (boardId: string) => {
+    if (!socketUserId || !boardId) return;
+    try {
+      if (!(await canSocketAccessBoard(boardId, socketUserId))) {
+        socket.emit('error', { error: 'FORBIDDEN', message: 'Access denied to this board' });
+        return;
+      }
+      socket.join(`board-${boardId}`);
+    } catch (err) {
+      console.error('[Socket.IO] join-board auth check error:', err);
+    }
   });
 
   socket.on('chat-message', async (data: { boardId: string, message: any }) => {
-    console.log(`Received message on board ${data.boardId}: ${data.message.content}`);
-    
+    if (!socketUserId || !data?.boardId || !data?.message?.content) return;
     try {
+      if (!(await canSocketAccessBoard(data.boardId, socketUserId))) {
+        socket.emit('error', { error: 'FORBIDDEN', message: 'Access denied to this board' });
+        return;
+      }
       // 1. Fetch current board to get existing messages and screen context
       const board = await prisma.board.findUnique({ 
         where: { id: data.boardId },

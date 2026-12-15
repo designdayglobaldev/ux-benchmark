@@ -8,13 +8,16 @@ export class AiChatController {
    */
   public static async listSessions(req: Request, res: Response) {
     try {
-      const userId = (req as any).user?.id || (req.query.userId as string);
+      const userId = (req as any).user?.id as string | undefined;
+      if (!userId) {
+        return res.status(401).json({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+      }
       
       const sessions = await AiChatService.getUserSessions(userId);
       return res.json(sessions);
     } catch (err: any) {
       console.error('[AiChatController.listSessions] Error:', err);
-      return res.status(500).json({ message: err.message || 'Internal server error' });
+      return res.status(500).json({ message: 'Internal server error' });
     }
   }
 
@@ -23,12 +26,28 @@ export class AiChatController {
    */
   public static async getSession(req: Request, res: Response) {
     try {
+      const userId = (req as any).user?.id as string | undefined;
+      if (!userId) {
+        return res.status(401).json({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+      }
+
       const { id } = req.params;
+      const session = await prisma.aiChatSession.findUnique({
+        where: { id },
+        select: { userId: true },
+      });
+      if (!session) {
+        return res.status(404).json({ message: 'Session not found' });
+      }
+      if (session.userId !== userId) {
+        return res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied to this session' });
+      }
+
       const context = await AiChatService.getSessionContext(id);
       return res.json(context);
     } catch (err: any) {
       console.error('[AiChatController.getSession] Error:', err);
-      return res.status(500).json({ message: err.message || 'Internal server error' });
+      return res.status(500).json({ message: 'Internal server error' });
     }
   }
 
@@ -37,13 +56,29 @@ export class AiChatController {
    */
   public static async deleteSession(req: Request, res: Response) {
     try {
+      const userId = (req as any).user?.id as string | undefined;
+      if (!userId) {
+        return res.status(401).json({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+      }
+
       const { id } = req.params;
+      const session = await prisma.aiChatSession.findUnique({
+        where: { id },
+        select: { userId: true },
+      });
+      if (!session) {
+        return res.status(404).json({ message: 'Session not found' });
+      }
+      if (session.userId !== userId) {
+        return res.status(403).json({ error: 'FORBIDDEN', message: 'Cannot delete another user\'s session' });
+      }
+
       await prisma.aiChatMessage.deleteMany({ where: { sessionId: id } });
-      await prisma.aiChatSession.deleteMany({ where: { id } });
+      await prisma.aiChatSession.deleteMany({ where: { id, userId } });
       return res.json({ message: 'Session deleted successfully' });
     } catch (err: any) {
       console.error('[AiChatController.deleteSession] Error:', err);
-      return res.status(500).json({ message: err.message || 'Failed to delete session' });
+      return res.status(500).json({ message: 'Failed to delete session' });
     }
   }
 
@@ -52,17 +87,17 @@ export class AiChatController {
    */
   public static async createSession(req: Request, res: Response) {
     try {
-      const userId = (req as any).user?.id || req.body.userId;
+      const userId = (req as any).user?.id as string | undefined;
       const { title } = req.body;
       if (!userId) {
-        return res.status(400).json({ message: 'User ID is required' });
+        return res.status(401).json({ error: 'UNAUTHORIZED', message: 'Authentication required' });
       }
 
       const session = await AiChatService.getOrCreateSession(userId, undefined, title);
       return res.status(201).json(session);
     } catch (err: any) {
       console.error('[AiChatController.createSession] Error:', err);
-      return res.status(500).json({ message: err.message || 'Internal server error' });
+      return res.status(500).json({ message: 'Internal server error' });
     }
   }
 
@@ -71,7 +106,11 @@ export class AiChatController {
    */
   public static async submitFeedback(req: Request, res: Response) {
     try {
-      const userId = (req as any).user?.id || req.body.userId;
+      const userId = (req as any).user?.id as string | undefined;
+      if (!userId) {
+        return res.status(401).json({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+      }
+
       const { messageId, rating, feedbackReason, correctionText } = req.body;
 
       if (!messageId || typeof rating !== 'number') {
@@ -89,7 +128,7 @@ export class AiChatController {
       return res.json({ success: true, feedback });
     } catch (err: any) {
       console.error('[AiChatController.submitFeedback] Error:', err);
-      return res.status(500).json({ message: err.message || 'Internal server error' });
+      return res.status(500).json({ message: 'Internal server error' });
     }
   }
 

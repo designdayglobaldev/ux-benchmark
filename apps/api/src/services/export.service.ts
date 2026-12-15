@@ -1,4 +1,5 @@
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Table, TableRow, TableCell, BorderStyle, WidthType, ImageRun } from 'docx';
+import { safeFetchRemoteUrl } from '../lib/safe-fetch';
 
 export interface DocxExportParams {
   screens: any[];
@@ -331,8 +332,8 @@ export class ExportService {
                 type: screen.imageUrl.toLowerCase().includes('png') ? 'png' : 'jpg',
               });
             } else if (screen.imageUrl.startsWith('http://') || screen.imageUrl.startsWith('https://')) {
-              // Remote URL fetch
-              const imgRes = await fetch(screen.imageUrl);
+              // SSRF-safe remote URL fetch
+              const imgRes = await safeFetchRemoteUrl(screen.imageUrl);
               if (imgRes.ok) {
                 const arrayBuffer = await imgRes.arrayBuffer();
                 imgRun = new ImageRun({

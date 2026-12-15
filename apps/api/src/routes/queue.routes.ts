@@ -1,11 +1,13 @@
 import { Router, Request, Response } from 'express';
 import { exportQueue, screenAnalysisQueue, getJobStatus, EXPORT_QUEUE_NAME, SCREEN_ANALYSIS_QUEUE_NAME } from '../queues/queue.manager';
+import { requireAuth, requireAdmin } from '../middleware/auth.middleware';
 
 const router = Router();
 
 // Submit asynchronous export job
-router.post('/jobs/export', async (req: Request, res: Response) => {
+router.post('/jobs/export', requireAuth, async (req: Request, res: Response) => {
   try {
+    const userId = (req as any).user.id as string;
     const { screens, benchmarkData, format = 'docx' } = req.body;
 
     if (!screens || !Array.isArray(screens)) {
@@ -13,6 +15,7 @@ router.post('/jobs/export', async (req: Request, res: Response) => {
     }
 
     const job = await exportQueue.add('generate-export', {
+      userId,
       screens,
       benchmarkData,
       format,
@@ -31,7 +34,7 @@ router.post('/jobs/export', async (req: Request, res: Response) => {
 });
 
 // Submit asynchronous batch screen analysis job
-router.post('/jobs/analyze-screens', async (req: Request, res: Response) => {
+router.post('/jobs/analyze-screens', requireAdmin, async (req: Request, res: Response) => {
   try {
     const { screenIds } = req.body;
 
@@ -56,13 +59,19 @@ router.post('/jobs/analyze-screens', async (req: Request, res: Response) => {
 });
 
 // Check status of any BullMQ background job
-router.get('/jobs/:queueName/:jobId', async (req: Request, res: Response) => {
+router.get('/jobs/:queueName/:jobId', requireAuth, async (req: Request, res: Response) => {
   try {
     const { queueName, jobId } = req.params;
     const status = await getJobStatus(queueName, jobId);
 
     if (!status) {
       return res.status(404).json({ error: 'Job not found' });
+    }
+
+    const requesterId = (req as any).user.id as string;
+    const ownerId = (status as any)?.data?.userId as string | undefined;
+    if (ownerId && ownerId !== requesterId) {
+      return res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied to this job' });
     }
 
     return res.json({ status: 'success', job: status });

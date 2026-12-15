@@ -4,9 +4,7 @@ import { getAiUsage } from '../services/ai-usage.service';
 
 export const getMyQuota = async (req: Request, res: Response) => {
   try {
-    // In a real app with auth, this would come from req.user
-    // For now, we will assume the client sends their user ID in a header or we hardcode a test user.
-    const userId = req.headers['x-user-id'] as string;
+    const userId = (req as any).user?.id as string | undefined;
     
     if (!userId) {
       return res.status(401).json({ message: 'Unauthorized' });

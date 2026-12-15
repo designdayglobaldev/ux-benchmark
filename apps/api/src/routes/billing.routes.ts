@@ -17,7 +17,7 @@ export const billingRouter = Router();
  */
 billingRouter.post('/subscribe', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).user?.id || req.body.userId;
+    const userId = (req as any).user?.id as string | undefined;
     if (!userId) {
       return res.status(401).json({ error: 'UNAUTHORIZED' });
     }
@@ -151,7 +151,10 @@ billingRouter.post('/subscribe', async (req: Request, res: Response) => {
  */
 billingRouter.post('/verify', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).user?.id || req.body.userId;
+    const userId = (req as any).user?.id as string | undefined;
+    if (!userId) {
+      return res.status(401).json({ error: 'UNAUTHORIZED' });
+    }
     // Support both camelCase (from client lib) and snake_case (from raw Razorpay handler)
     const razorpay_payment_id = req.body.razorpay_payment_id || req.body.razorpayPaymentId;
     const razorpay_subscription_id = req.body.razorpay_subscription_id || req.body.razorpaySubscriptionId;
@@ -170,10 +173,11 @@ billingRouter.post('/verify', async (req: Request, res: Response) => {
     const payload = `${razorpay_payment_id}|${razorpay_subscription_id}`;
     const expected = crypto.createHmac('sha256', secret).update(payload).digest('hex');
 
-    const isValid = crypto.timingSafeEqual(
-      Buffer.from(expected, 'utf8'),
-      Buffer.from(razorpay_signature, 'utf8')
-    );
+    const expectedBuf = Buffer.from(expected, 'utf8');
+    const signatureBuf = Buffer.from(String(razorpay_signature), 'utf8');
+    const isValid =
+      expectedBuf.length === signatureBuf.length &&
+      crypto.timingSafeEqual(expectedBuf, signatureBuf);
 
     if (!isValid) {
       return res.status(400).json({ error: 'INVALID_SIGNATURE' });
@@ -223,7 +227,7 @@ billingRouter.post('/verify', async (req: Request, res: Response) => {
  */
 billingRouter.get('/status', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).user?.id || (req.query.userId as string);
+    const userId = (req as any).user?.id as string | undefined;
     if (!userId) {
       return res.status(401).json({ error: 'UNAUTHORIZED' });
     }

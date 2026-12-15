@@ -1,8 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { ExportService } from '../services/export.service';
 import { redis } from '../lib/redis';
+import { requireAuth } from '../middleware/auth.middleware';
 
 const router = Router();
+router.use(requireAuth);
 
 // Synchronous fallback endpoint for DOCX download
 router.post('/docx', async (req: Request, res: Response): Promise<any> => {

@@ -3,6 +3,7 @@ import { prisma } from '../db/prisma';
 import Anthropic from '@anthropic-ai/sdk';
 import { activeProcessingScreens, markScreensProcessing, unmarkScreenProcessing } from '../services/analysis-queue.service';
 import { canViewScreen, redactScreenForViewer, Viewer } from '../policies/can-view-screen';
+import { safeFetchRemoteUrl } from '../lib/safe-fetch';
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY || 'dummy_to_prevent_crash',
@@ -325,8 +326,8 @@ APP CONTEXT (Use this to deeply contextualize your analysis):
 `;
   }
 
-  // Fetch image buffer & convert to base64
-  const imgRes = await fetch(screen.imageUrl);
+  // Fetch image buffer & convert to base64 (SSRF-protected)
+  const imgRes = await safeFetchRemoteUrl(screen.imageUrl);
   if (!imgRes.ok) {
     throw new Error(`Failed to download screen image: ${imgRes.statusText}`);
   }

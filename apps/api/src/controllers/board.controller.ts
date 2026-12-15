@@ -1,9 +1,29 @@
 import { Request, Response } from 'express';
 import { prisma } from '../db/prisma';
 
+async function isWorkspaceMember(workspaceId: string, userId: string): Promise<boolean> {
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    select: { ownerId: true },
+  });
+  if (!workspace) return false;
+  if (workspace.ownerId === userId) return true;
+  const member = await prisma.workspaceMember.findUnique({
+    where: { workspaceId_userId: { workspaceId, userId } },
+    select: { id: true },
+  });
+  return Boolean(member);
+}
+
 export const createBoard = async (req: Request, res: Response) => {
   try {
+    const userId = (req as any).user?.id as string | undefined;
     const { name, workspaceId } = req.body;
+    if (!userId) return res.status(401).json({ error: 'UNAUTHORIZED' });
+    if (!workspaceId || !(await isWorkspaceMember(workspaceId, userId))) {
+      return res.status(403).json({ error: 'FORBIDDEN', message: 'Not a member of this workspace' });
+    }
+
     const board = await prisma.board.create({
       data: {
         name,
@@ -18,7 +38,10 @@ export const createBoard = async (req: Request, res: Response) => {
 
 export const getBoard = async (req: Request, res: Response) => {
   try {
+    const userId = (req as any).user?.id as string | undefined;
     const { id } = req.params;
+    if (!userId) return res.status(401).json({ error: 'UNAUTHORIZED' });
+
     const board = await prisma.board.findUnique({
       where: { id },
       include: {
@@ -42,6 +65,10 @@ export const getBoard = async (req: Request, res: Response) => {
         }
       }
     });
+    if (!board) return res.status(404).json({ error: 'Board not found' });
+    if (!(await isWorkspaceMember(board.workspaceId, userId))) {
+      return res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied to this board' });
+    }
     res.json(board);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch board' });
@@ -50,11 +77,21 @@ export const getBoard = async (req: Request, res: Response) => {
 
 export const addScreenToBoard = async (req: Request, res: Response) => {
   try {
+    const userId = (req as any).user?.id as string | undefined;
     const boardId = req.params.id;
-    const { screenId, userId } = req.body;
+    const { screenId } = req.body;
 
     if (!userId) {
-      return res.status(400).json({ error: 'userId is required' });
+      return res.status(401).json({ error: 'UNAUTHORIZED' });
+    }
+
+    const targetBoard = await prisma.board.findUnique({
+      where: { id: boardId },
+      select: { workspaceId: true },
+    });
+    if (!targetBoard) return res.status(404).json({ error: 'Board not found' });
+    if (!(await isWorkspaceMember(targetBoard.workspaceId, userId))) {
+      return res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied to this board' });
     }
 
     // Ensure the ClientUser record exists in Prisma DB
@@ -92,9 +129,21 @@ export const addScreenToBoard = async (req: Request, res: Response) => {
 
 export const updateBoardState = async (req: Request, res: Response) => {
   try {
+    const userId = (req as any).user?.id as string | undefined;
     const { id } = req.params;
     const { elements } = req.body;
-    const board = await prisma.board.update({
+    if (!userId) return res.status(401).json({ error: 'UNAUTHORIZED' });
+
+    const existingBoard = await prisma.board.findUnique({
+      where: { id },
+      select: { workspaceId: true },
+    });
+    if (!existingBoard) return res.status(404).json({ error: 'Board not found' });
+    if (!(await isWorkspaceMember(existingBoard.workspaceId, userId))) {
+      return res.status(403).json({ error: 'FORBIDDEN' });
+    }
+
+    await prisma.board.update({
       where: { id },
       data: {
         canvasState: elements
@@ -110,7 +159,11 @@ export const updateBoardState = async (req: Request, res: Response) => {
 export const deleteBoard = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const requesterId = (req.headers['x-user-id'] || req.query.userId || req.body?.userId) as string | undefined;
+    const requesterId = (req as any).user?.id as string | undefined;
+
+    if (!requesterId) {
+      return res.status(401).json({ error: 'UNAUTHORIZED' });
+    }
 
     // Fetch board and its workspace to verify ownership
     const board = await prisma.board.findUnique({
@@ -122,7 +175,7 @@ export const deleteBoard = async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Collection not found' });
     }
 
-    if (requesterId && board.workspace?.ownerId && board.workspace.ownerId !== requesterId) {
+    if (!board.workspace?.ownerId || board.workspace.ownerId !== requesterId) {
       return res.status(403).json({ error: 'Only the workspace owner can delete this collection' });
     }
 
@@ -146,8 +199,13 @@ export const deleteBoard = async (req: Request, res: Response) => {
 
 export const postBoardMessage = async (req: Request, res: Response) => {
   try {
+    const userId = (req as any).user?.id as string | undefined;
     const { id: boardId } = req.params;
     const { message } = req.body;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'UNAUTHORIZED' });
+    }
 
     if (!message || !message.content) {
       return res.status(400).json({ error: 'Message content is required' });
@@ -168,6 +226,10 @@ export const postBoardMessage = async (req: Request, res: Response) => {
 
     if (!board) {
       return res.status(404).json({ error: 'Board not found' });
+    }
+
+    if (!(await isWorkspaceMember(board.workspaceId, userId))) {
+      return res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied to this board' });
     }
 
     let currentMessages: any[] = [];

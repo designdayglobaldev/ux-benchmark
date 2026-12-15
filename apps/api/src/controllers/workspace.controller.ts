@@ -2,7 +2,8 @@ import { Request, Response } from 'express';
 import { prisma } from '../db/prisma';
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env.RESEND_API);
+const resendApiKey = process.env.RESEND_API_KEY || process.env.RESEND_API;
+const resend = resendApiKey ? new Resend(resendApiKey) : null;
 
 import { createClient } from '@supabase/supabase-js';
 
@@ -13,10 +14,14 @@ const supabase = createClient(
 
 export const createWorkspace = async (req: Request, res: Response) => {
   try {
-    const { name, ownerId } = req.body;
+    const ownerId = (req as any).user?.id as string | undefined;
+    const { name } = req.body;
 
     if (!ownerId) {
-      return res.status(400).json({ error: 'ownerId is required' });
+      return res.status(401).json({ error: 'UNAUTHORIZED' });
+    }
+    if (!name || typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({ error: 'Workspace name is required' });
     }
 
     // Ensure the ClientUser record exists in Prisma DB (satisfies foreign key constraint)
@@ -88,7 +93,11 @@ export const createWorkspace = async (req: Request, res: Response) => {
 
 export const getWorkspaces = async (req: Request, res: Response) => {
   try {
+    const requesterId = (req as any).user?.id as string | undefined;
     const { userId } = req.params;
+    if (!requesterId || requesterId !== userId) {
+      return res.status(403).json({ error: 'FORBIDDEN', message: 'Cannot access another user\'s workspaces' });
+    }
     const workspaces = await prisma.workspace.findMany({
       where: {
         members: {
@@ -122,8 +131,22 @@ export const getWorkspaces = async (req: Request, res: Response) => {
 
 export const inviteToWorkspace = async (req: Request, res: Response): Promise<any> => {
   try {
+    const requesterId = (req as any).user?.id as string | undefined;
     const { id: workspaceId } = req.params;
     const { email } = req.body;
+
+    if (!requesterId) {
+      return res.status(401).json({ error: 'UNAUTHORIZED' });
+    }
+
+    const requesterMembership = await prisma.workspaceMember.findUnique({
+      where: {
+        workspaceId_userId: { workspaceId, userId: requesterId }
+      }
+    });
+    if (!requesterMembership) {
+      return res.status(403).json({ error: 'FORBIDDEN', message: 'You are not a member of this workspace' });
+    }
 
     const userToInvite = await prisma.clientUser.findUnique({
       where: { email }
@@ -154,16 +177,17 @@ export const inviteToWorkspace = async (req: Request, res: Response): Promise<an
       }
     });
 
-    try {
-      await resend.emails.send({
-        from: process.env.RESEND_FROM_EMAIL || 'Zibo <heyz@zibo.design>',
-        to: email,
-        subject: 'You have been invited to a Workspace!',
-        html: `<p>Hello!</p><p>You have been invited to collaborate on a board in Zibo.</p><p>Log in to your account to view the workspace.</p>`
-      });
-    } catch (emailError) {
-      console.error("Failed to send email via Resend:", emailError);
-      // We don't want to fail the whole request if just the email fails
+    if (resend) {
+      try {
+        await resend.emails.send({
+          from: process.env.RESEND_FROM_EMAIL || 'Zibo <heyz@zibo.design>',
+          to: email,
+          subject: 'You have been invited to a Workspace!',
+          html: `<p>Hello!</p><p>You have been invited to collaborate on a board in Zibo.</p><p>Log in to your account to view the workspace.</p>`
+        });
+      } catch (emailError) {
+        console.error("Failed to send email via Resend:", emailError);
+      }
     }
 
     res.status(201).json(newMember);
@@ -176,7 +200,11 @@ export const inviteToWorkspace = async (req: Request, res: Response): Promise<an
 export const deleteWorkspace = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const requesterId = (req.headers['x-user-id'] || req.query.userId || req.body?.userId) as string | undefined;
+    const requesterId = (req as any).user?.id as string | undefined;
+
+    if (!requesterId) {
+      return res.status(401).json({ error: 'UNAUTHORIZED' });
+    }
 
     const workspace = await prisma.workspace.findUnique({
       where: { id }
@@ -186,7 +214,7 @@ export const deleteWorkspace = async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Workspace not found' });
     }
 
-    if (requesterId && workspace.ownerId !== requesterId) {
+    if (workspace.ownerId !== requesterId) {
       return res.status(403).json({ error: 'Only the workspace owner can delete this workspace' });
     }
 

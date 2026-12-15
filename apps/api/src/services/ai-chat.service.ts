@@ -26,25 +26,35 @@ export class AiChatService {
    * Get or create active session (Twenty CRM Upsert Pattern)
    */
   public static async getOrCreateSession(userId: string, sessionId?: string, title?: string) {
-    // Ensure user exists in ClientUser before foreign key insert
-    let targetUserId = userId;
+    if (!userId) {
+      throw new Error('Authenticated userId is required to create a session');
+    }
+
     const clientUser = await prisma.clientUser.findUnique({ where: { id: userId } });
     if (!clientUser) {
-      // Find default fallback user if auth id is out of sync or test user
-      const fallbackUser = await prisma.clientUser.findFirst();
-      if (fallbackUser) {
-        targetUserId = fallbackUser.id;
-      }
+      throw new Error(`ClientUser ${userId} does not exist`);
     }
 
     if (sessionId) {
-      // Upsert by primary key so concurrent requests or retries never duplicate
-      return await prisma.aiChatSession.upsert({
+      const existing = await prisma.aiChatSession.findUnique({
         where: { id: sessionId },
-        update: {},
-        create: {
+        include: {
+          messages: {
+            orderBy: { createdAt: 'asc' },
+          },
+        },
+      });
+      if (existing) {
+        if (existing.userId !== userId) {
+          throw new Error('Forbidden: session belongs to another user');
+        }
+        return existing;
+      }
+
+      return await prisma.aiChatSession.create({
+        data: {
           id: sessionId,
-          userId: targetUserId,
+          userId,
           title: title || 'New Research',
         },
         include: {
@@ -57,7 +67,7 @@ export class AiChatService {
 
     return await prisma.aiChatSession.create({
       data: {
-        userId: targetUserId,
+        userId,
         title: title || 'New Research',
       },
       include: {
@@ -71,17 +81,7 @@ export class AiChatService {
    */
   public static async getUserSessions(userId?: string, limit = 20) {
     if (!userId) {
-      return await prisma.aiChatSession.findMany({
-        orderBy: { updatedAt: 'desc' },
-        take: limit,
-        select: {
-          id: true,
-          title: true,
-          totalTokens: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      });
+      return [];
     }
 
     return await prisma.aiChatSession.findMany({

@@ -3,13 +3,10 @@ import { checkCanUseAi, incrementAiUsage } from '../services/ai-usage.service';
 
 export const requireAiQuota = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    // Assuming the authentication middleware sets req.user or similar.
-    // We will extract userId from headers or body for this placeholder if req.user isn't available.
-    // Adjust this to match your actual auth implementation!
-    const userId = (req as any).user?.id || req.headers['x-user-id'] as string;
+    const userId = (req as any).user?.id as string | undefined;
 
     if (!userId) {
-      return res.status(401).json({ message: 'Unauthorized: User ID required for AI quota check' });
+      return res.status(401).json({ message: 'Unauthorized: Authentication required for AI quota check' });
     }
 
     const canUse = await checkCanUseAi(userId);

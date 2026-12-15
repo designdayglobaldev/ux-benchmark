@@ -1,7 +1,9 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../db/prisma';
+import { requireAdmin } from '../middleware/auth.middleware';
 
 const router = Router();
+router.use(requireAdmin);
 
 // GET /api/v1/admin/onboarding/options
 // List all options (including inactive) with counts

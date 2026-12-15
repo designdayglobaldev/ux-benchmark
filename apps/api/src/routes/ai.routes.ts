@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { AIController } from '../controllers/ai.controller';
 import { AiChatController } from '../controllers/ai-chat.controller';
 import { metered } from '../middleware/metered';
+import { requireAuth, requireAdmin } from '../middleware/auth.middleware';
 import {
   validateRequest,
   AIInspectSchema,
@@ -22,7 +23,7 @@ const router = Router();
 router.post('/inspect', validateRequest(AIInspectSchema), metered('SCREEN_INSPECT', AIController.inspect));
 router.post('/insights', validateRequest(AIInsightsSchema), metered('SCREEN_INSIGHTS', AIController.insights));
 router.post('/compare', validateRequest(AICompareSchema), metered('SCREEN_COMPARE', AIController.compare));
-router.post('/generate-screen-data', validateRequest(AIGenerateScreenDataSchema), AIController.generateScreenData);
+router.post('/generate-screen-data', requireAdmin, validateRequest(AIGenerateScreenDataSchema), AIController.generateScreenData);
 
 // 2. Benchmark Routes (Metered)
 router.post('/detect-context', validateRequest(AIDetectContextSchema), metered('DETECT_CONTEXT', AIController.detectContext));
@@ -39,12 +40,12 @@ router.post('/workspace-chat', validateRequest(AIWorkspaceChatSchema), metered('
 router.post('/workspace-chat/stream', validateRequest(AIWorkspaceChatSchema), metered('WORKSPACE_CHAT', AIController.workspaceChatStream));
 
 // 5. Continuous AI Chat Sessions & Context Window
-router.get('/sessions', AiChatController.listSessions);
-router.get('/sessions/:id', AiChatController.getSession);
-router.delete('/sessions/:id', AiChatController.deleteSession);
-router.post('/sessions', AiChatController.createSession);
-router.post('/feedback', AiChatController.submitFeedback);
-router.get('/training/export', AiChatController.exportDataset);
-router.get('/admin/chats', AiChatController.adminListChats);
+router.get('/sessions', requireAuth, AiChatController.listSessions);
+router.get('/sessions/:id', requireAuth, AiChatController.getSession);
+router.delete('/sessions/:id', requireAuth, AiChatController.deleteSession);
+router.post('/sessions', requireAuth, AiChatController.createSession);
+router.post('/feedback', requireAuth, AiChatController.submitFeedback);
+router.get('/training/export', requireAdmin, AiChatController.exportDataset);
+router.get('/admin/chats', requireAdmin, AiChatController.adminListChats);
 
 export default router;

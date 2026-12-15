@@ -90,8 +90,8 @@ export function redactScreenForViewer(screen: any, isViewable: boolean) {
     app: screen.app,
     flow: screen.flow ? { id: screen.flow.id, name: screen.flow.name } : undefined,
     flowId: screen.flowId,
-    // Provide locked placeholder or low-res derivative
-    imageUrl: screen.imageUrl,
+    // Strip full-res imageUrl for locked screens
+    imageUrl: null,
     // Sensitive proprietary data is strictly stripped:
     uxAnalysis: null,
     keyHighlights: null,

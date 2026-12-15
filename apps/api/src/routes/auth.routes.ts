@@ -7,14 +7,15 @@ import {
   getApprovalSettings,
   updateApprovalSettings
 } from '../controllers/auth.controller';
+import { requireAdmin } from '../middleware/auth.middleware';
 
 const router = Router();
 
-router.get('/waitlist', getWaitlist);
 router.post('/waitlist', registerWaitlist);
-router.post('/approve', approveUser);
-router.post('/reject', rejectUser);
-router.get('/approval-settings', getApprovalSettings);
-router.post('/approval-settings', updateApprovalSettings);
+router.get('/waitlist', requireAdmin, getWaitlist);
+router.post('/approve', requireAdmin, approveUser);
+router.post('/reject', requireAdmin, rejectUser);
+router.get('/approval-settings', requireAdmin, getApprovalSettings);
+router.post('/approval-settings', requireAdmin, updateApprovalSettings);
 
 export default router;

@@ -1,5 +1,7 @@
 import { Router, Request, Response } from 'express';
 import Anthropic from '@anthropic-ai/sdk';
+import { requireAuth } from '../middleware/auth.middleware';
+import { aiRateLimiter } from '../middleware/rate-limiter';
 import {
   RUBRIC_VERSION,
   getRubricForFlow,
@@ -37,7 +39,7 @@ function parseBase64Image(input: string): { buffer: Buffer; mediaType: 'image/pn
   };
 }
 
-router.post('/analyze', async (req: Request, res: Response) => {
+router.post('/analyze', requireAuth, aiRateLimiter, async (req: Request, res: Response) => {
   try {
     const { imageBase64, categoryId, flowName } = req.body as {
       imageBase64?: string;
