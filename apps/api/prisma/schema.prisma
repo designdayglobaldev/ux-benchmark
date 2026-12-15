@@ -40,6 +40,8 @@ model Subcategory {
   apps        App[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([categoryId])
 }
 
 model App {
@@ -98,6 +100,10 @@ model App {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([categoryId])
+  @@index([subcategoryId])
+  @@index([status])
 }
 
 model Flow {
@@ -158,6 +164,11 @@ model Screen {
   inboundEdges    ScreenEdge[]    @relation("TargetScreen")
   chatMessages ChatMessage[]
   screenJourneys ScreenJourney[]
+
+  @@index([appId])
+  @@index([flowId])
+  @@index([appId, flowId, screenNo])
+  @@index([status, createdAt])
 }
 
 model UiElement {
@@ -197,6 +208,8 @@ model AppRequest {
   status      RequestStatus @default(PENDING)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
+
+  @@index([status, createdAt])
 }
 
 enum UserTier {
@@ -275,7 +288,6 @@ model UserOnboardingProfile {
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
 
-  @@index([username])
   @@index([role])
 }
 
@@ -372,6 +384,8 @@ model Workspace {
   boards    Board[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([ownerId])
 }
 
 model WorkspaceMember {
@@ -384,6 +398,7 @@ model WorkspaceMember {
   createdAt   DateTime @default(now())
 
   @@unique([workspaceId, userId])
+  @@index([userId])
 }
 
 model Board {
@@ -396,6 +411,8 @@ model Board {
   canvasState Json?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([workspaceId])
 }
 
 model BoardScreen {
@@ -409,6 +426,8 @@ model BoardScreen {
   createdAt DateTime @default(now())
 
   @@unique([boardId, screenId])
+  @@index([screenId])
+  @@index([addedById])
 }
 
 model ChatMessage {
@@ -428,6 +447,10 @@ model ChatMessage {
   y         Float?
   
   createdAt DateTime @default(now())
+
+  @@index([boardId, createdAt])
+  @@index([userId])
+  @@index([screenId])
 }
 
 model Integration {

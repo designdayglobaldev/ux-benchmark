@@ -167,6 +167,15 @@ export function metered(
     try {
       // Execute the actual AI handler
       await handler(req, res, ctx);
+
+      // If handler swallowed an error and sent a 4xx/5xx status before output started, refund reservation
+      if (res.statusCode >= 400 && !state.outputStarted) {
+        await CreditService.release({
+          reservationId,
+          userId,
+          reason: `Handler responded with HTTP ${res.statusCode} before first output token`,
+        });
+      }
     } catch (err: any) {
       // Classify outcome according to Page 10 Refund Table
       clearTimeout(timer);

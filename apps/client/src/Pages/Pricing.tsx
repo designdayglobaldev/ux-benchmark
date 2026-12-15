@@ -69,7 +69,7 @@ export function Pricing() {
                 setPollingStatus(null);
                 setIsLoading(false);
                 invalidateBillingStatus();
-                setShowSuccessModal(true);
+                setErrorMessage('Payment received, but activation is taking longer than expected. Your PRO plan will activate automatically shortly—please refresh in a minute.');
               }
             );
           } catch (e: any) {

@@ -61,7 +61,7 @@ export async function reconcileSubscriptions(): Promise<number> {
       status: { in: ['INCOMPLETE', 'PAST_DUE'] },
       createdAt: { lt: fiveMinutesAgo },
     },
-    include: { price: true },
+    include: { price: { include: { plan: true } } },
     take: 20,
   });
 
@@ -85,10 +85,16 @@ export async function reconcileSubscriptions(): Promise<number> {
           },
         });
 
-        // Grant monthly credits refill under deterministic key
-        await CreditService.apply(null as any, {
+        // Update user tier to PREMIUM and grant plan's monthly credits refill idempotently
+        await prisma.clientUser.update({
+          where: { id: sub.userId },
+          data: { tier: 'PREMIUM' },
+        });
+
+        const monthlyCredits = (sub.price as any)?.plan?.monthlyCredits || 1000;
+        await CreditService.applyIsolated({
           userId: sub.userId,
-          delta: 1000,
+          delta: monthlyCredits,
           type: 'MONTHLY_SUBSCRIPTION_REFILL' as any,
           idempotencyKey: `reconcile:sub:${sub.razorpaySubId}:${rzpSub.current_start || 'init'}`,
           reason: 'Reconciler verified active Razorpay AutoPay subscription',

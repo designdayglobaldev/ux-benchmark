@@ -8,7 +8,7 @@ import { Server } from 'socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { createRedisClient, redis } from './lib/redis';
 import Anthropic from '@anthropic-ai/sdk';
-import { prisma } from './db/prisma';
+import { prisma, pool } from './db/prisma';
 import categoryRoutes from './routes/category.routes';
 import subcategoryRoutes from './routes/subcategory.routes';
 import appRoutes from './routes/app.routes';
@@ -188,8 +188,47 @@ app.use('/api/v1/queues', largeJsonParser);
 app.use(express.json({ limit: '2mb' }));
 app.use(authenticateUser);
 
-app.get('/', (req, res) => {
+app.get('/', (_req, res) => {
   res.json({ message: 'Hello from the UX Library API!' });
+});
+
+// Liveness & readiness probes (required for PM2, load balancers, and Docker healthchecks)
+app.get('/health', (_req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    uptimeSeconds: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.get('/ready', async (_req, res) => {
+  const checks: Record<string, 'ok' | 'degraded' | 'down'> = {
+    postgres: 'down',
+    redis: 'degraded',
+  };
+
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    checks.postgres = 'ok';
+  } catch (err) {
+    console.error('[Readiness] Postgres check failed:', err);
+  }
+
+  try {
+    if (redis && redis.status === 'ready') {
+      await redis.ping();
+      checks.redis = 'ok';
+    }
+  } catch {
+    checks.redis = 'degraded';
+  }
+
+  const healthy = checks.postgres === 'ok';
+  return res.status(healthy ? 200 : 503).json({
+    status: healthy ? 'ready' : 'not_ready',
+    checks,
+    timestamp: new Date().toISOString(),
+  });
 });
 
 // API Routes
@@ -220,6 +259,23 @@ app.use('/api/v1/admin', adminBillingRouter);
 app.use('/api/v1/onboarding', onboardingRoutes);
 app.use('/api/v1/admin/onboarding', adminOnboardingRoutes);
 app.use('/api/v1/benchmark', benchmarkRoutes);
+
+// Global Express error handler (catches CORS rejections, malformed JSON, and forwarded errors)
+app.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) {
+    return next(err);
+  }
+  const status = typeof err?.status === 'number' ? err.status : (err?.message?.includes('CORS') ? 403 : 500);
+  if (status >= 500) {
+    console.error('[Express Global Error]:', err);
+  }
+  return res.status(status).json({
+    error: status === 403 ? 'CORS_FORBIDDEN' : 'INTERNAL_ERROR',
+    message: process.env.NODE_ENV === 'production' && status >= 500
+      ? 'Internal server error'
+      : (err?.message || 'Internal server error'),
+  });
+});
 
 const PORT = process.env.PORT || 4000;
 
@@ -408,5 +464,45 @@ io.on('connection', (socket) => {
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   initBillingSchedulers().catch((err) => console.warn('Schedulers init warning:', err));
+  if (typeof process.send === 'function') {
+    process.send('ready');
+  }
 });
-// Trigger restart 9
+
+let isShuttingDown = false;
+async function gracefulShutdown(signal: string) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  console.log(`[Shutdown] Received ${signal}. Draining connections...`);
+
+  const forceExitTimer = setTimeout(() => {
+    console.error('[Shutdown] Forced exit after timeout.');
+    process.exit(1);
+  }, 10_000);
+  forceExitTimer.unref();
+
+  try {
+    await new Promise<void>((resolve) => io.close(() => resolve()));
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await prisma.$disconnect();
+    await pool.end();
+    if (redis) {
+      await redis.quit().catch(() => {});
+    }
+    console.log('[Shutdown] Clean shutdown complete.');
+    process.exit(0);
+  } catch (err) {
+    console.error('[Shutdown] Error during shutdown:', err);
+    process.exit(1);
+  }
+}
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('unhandledRejection', (reason) => {
+  console.error('[Process] Unhandled Rejection:', reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('[Process] Uncaught Exception:', err);
+  gracefulShutdown('uncaughtException');
+});

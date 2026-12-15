@@ -83,7 +83,7 @@ billingRouter.post('/subscribe', async (req: Request, res: Response) => {
         if (existing.status === 'INCOMPLETE') {
           try {
             const fetchedSub: any = await (razorpay.subscriptions as any).fetch(existing.razorpaySubId);
-            if (fetchedSub && fetchedSub.status === 'created' || fetchedSub.status === 'authenticated') {
+            if (fetchedSub && (fetchedSub.status === 'created' || fetchedSub.status === 'authenticated')) {
               return {
                 subscriptionId: existing.razorpaySubId,
                 planPriceId: price.id,

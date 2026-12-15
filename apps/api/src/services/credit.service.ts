@@ -223,11 +223,11 @@ export class CreditService {
   public static async settle(i: SettleInput): Promise<boolean> {
     return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       // 1. Guarded update: exactly one status transition from RESERVED wins
-      const rows = await tx.$queryRaw<{ id: string }[]>`
+      const rows = await tx.$queryRaw<{ id: string; cost: number }[]>`
         UPDATE "CreditReservation"
         SET status = 'SETTLED', "settledAt" = now()
         WHERE id = ${i.reservationId} AND status = 'RESERVED'
-        RETURNING id
+        RETURNING id, cost
       `;
 
       if (rows.length === 0) {
@@ -249,7 +249,7 @@ export class CreditService {
           cacheCreationTokens: i.cacheCreationTokens || 0,
           cacheReadTokens: i.cacheReadTokens || 0,
           costUsd: new Prisma.Decimal(costUsdVal),
-          creditsDeducted: 10,
+          creditsDeducted: rows[0].cost,
         },
       });
 

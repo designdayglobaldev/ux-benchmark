@@ -8,11 +8,17 @@ import path from 'path';
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 dotenv.config();
 
-const connectionString = process.env.DIRECT_URL || process.env.DATABASE_URL;
+// Prefer pooled DATABASE_URL for runtime API queries; fall back to DIRECT_URL if unset
+const connectionString = process.env.DATABASE_URL || process.env.DIRECT_URL;
 
-const pool = new Pool({
+export const pool = new Pool({
   connectionString,
-  ssl: { rejectUnauthorized: false },
+  max: Number(process.env.DB_POOL_MAX || 10),
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 10_000,
+  ssl: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true'
+    ? true
+    : { rejectUnauthorized: false },
 });
 const adapter = new PrismaPg(pool);
 

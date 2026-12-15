@@ -2,27 +2,28 @@ import rateLimit from 'express-rate-limit';
 import { RedisStore } from 'rate-limit-redis';
 import { redis } from '../lib/redis';
 
-// Helper to create store if Redis is available, otherwise default to memory
+// Helper to create distributed Redis store when Redis client is initialized
 const createStore = (prefix: string) => {
-  if (redis && redis.status === 'ready') {
+  if (redis && (process.env.REDIS_URL || process.env.NODE_ENV === 'production')) {
     return new RedisStore({
       // @ts-expect-error - ioredis sendCommand compatibility with rate-limit-redis
       sendCommand: (...args: string[]) => redis.call(...args),
       prefix,
     });
   }
-  return undefined; // Falls back to express-rate-limit default in-memory store
+  return undefined; // Falls back to express-rate-limit default in-memory store in local dev without Redis
 };
 
 /**
  * General API rate limiter:
- * 100 requests per 1 minute window
+ * 120 requests per 1 minute window
  */
 export const generalLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
+  passOnStoreError: true,
   store: createStore('rl:general:'),
   message: {
     status: 'error',
@@ -40,6 +41,7 @@ export const aiRateLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
+  passOnStoreError: true,
   skip: (req) => req.method === 'GET', // Never rate-limit reading session history or polling
   store: createStore('rl:ai:'),
   message: {

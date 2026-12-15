@@ -15,13 +15,14 @@ server {
 
     root /var/www/ux-library/apps/client/dist;
     index index.html;
+    client_max_body_size 50m;
 
     # Serve Client React App
     location / {
         try_files $uri $uri/ /index.html;
     }
 
-    # Proxy API Requests to Node.js Backend
+    # Proxy API Requests to Node.js Backend (with SSE streaming & real client IP headers)
     location /api/ {
         proxy_pass http://localhost:4000/api/;
         proxy_http_version 1.1;
@@ -29,6 +30,15 @@ server {
         proxy_set_header Connection 'upgrade';
         proxy_set_header Host $host;
         proxy_cache_bypass $http_upgrade;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Disable buffering so Server-Sent Events (SSE) stream in real time
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 24h;
+        chunked_transfer_encoding on;
     }
 
     # Proxy WebSocket / Socket.io Connections to Node.js Backend
@@ -39,6 +49,9 @@ server {
         proxy_set_header Connection "upgrade";
         proxy_set_header Host $host;
         proxy_cache_bypass $http_upgrade;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 }
 
